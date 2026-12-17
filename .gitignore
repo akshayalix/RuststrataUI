@@ -1,0 +1,18 @@
+# Build artifacts
+/target/
+**/*.rs.bk
+
+# The inference engine binary is 34 MB and distribution-specific;
+# it lives next to the GUI, not in the repo.
+/rust.exe
+/rust.exe.old
+
+# Editor / OS noise
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
+
+# Local run data (logs, saved presets with machine-specific paths)
+/run-logs/
