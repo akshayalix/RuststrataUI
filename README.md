@@ -1,20 +1,68 @@
 # RuststrataUI
 
-A native GUI front-end for the `rust.exe` (rustingstrata) inference engine CLI.
+A native GUI front-end for the `rust.exe` (rustingstrata) inference engine CLI,
+built with [egui/eframe](https://github.com/emilk/egui).
 
 - **Target CLI:** `rust.exe` — rustingstrata **1.8.5** (Windows x86_64)
-- **Status:** feasibility phase — design discussion in progress, no code yet
-- **Build:** not built in this workspace; the app is built elsewhere with Cargo
+- **GUI version:** see `Cargo.toml` / `CHANGELOG.md` (SemVer + git tags)
+- **Build toolchain:** Rust **1.95+** (edition 2024; required by `sysinfo` 0.40 and `eframe` 0.38)
 
-## Planned features
+## Features
 
-- Form UI generated from the CLI's argument surface (booleans, inputs, file pickers)
-- In-app terminal view of the engine's stdout/stderr logs
-- Telemetry dashboard: tokens/s, prefill speed, context usage, CPU, system RAM, VRAM
-- Preset save/load in the engine's own `--preset` format
-- Semantic versioning + git tags
+- **Run tab** — the CLI's argument surface as a form, generated from a declarative
+  spec (`src/cli_spec.rs`, transcribed from `rust.exe <cmd> --help` of v1.8.5):
+  - booleans as toggle buttons, values as input fields, enums as dropdowns
+  - file arguments (`--model`, `--ple`, `--mmproj`, `--mtp-model`, …) with
+    native **Browse** buttons (GGUF filter)
+  - options grouped in collapsible sections; live **command preview** of the
+    exact argv that will be launched
+- **Terminal tab** — in-app log of the engine's stdout/stderr (ANSI stripped,
+  color-coded, autoscroll), plus a stdin box for interactive `chat` sessions
+- **Dashboard tab** — tokens/s cards with a sparkline, CPU %, system RAM,
+  GPU VRAM (via `sysinfo`), context length, engine-reported VRAM/RAM hints
+  scraped from its logs, and raw `/metrics` + `/v1/vram` responses when running
+  `serve`
+- **Settings tab** — engine path (default: `rust.exe` next to the GUI exe),
+  version check against the target CLI version, and preset save/load in the
+  engine's own `--preset` (`name = value`) format
+- Stop kills the **whole process tree** on Windows (`taskkill /T`), so
+  `rpc-worker` children don't leak
+
+## Building
+
+In your build sandbox, from this directory:
+
+```sh
+cargo build --release
+```
+
+Then place `rust.exe` next to `target/release/ruststrata-ui.exe` (or set the
+path in the GUI's Settings tab). Nothing is pre-built or pre-installed in this
+repository.
 
 ## Layout
 
-`rust.exe` is intentionally not tracked in git (34 MB, platform binary).
-Place it next to the built GUI executable, or point the GUI at it in settings.
+```
+src/
+  main.rs        entry point, window options
+  app.rs         App state, tabs, event polling, dashboard rendering
+  cli_spec.rs    declarative argument spec for `chat`/`serve` + argv builder + presets
+  runner.rs      engine process spawn, log capture, stdin pipe, tree-kill
+  telemetry.rs   ANSI stripping, speed-log parsers, serve endpoint polling
+  sysstats.rs    background CPU/RAM/VRAM sampler (sysinfo)
+  settings.rs    %APPDATA%\ruststrata-ui\settings.json persistence
+```
+
+`rust.exe` (34 MB) is intentionally **not** tracked in git; see `.gitignore`.
+
+## Known limitations
+
+- Speed-log parsers target the 1.8.5 log formats (`prefill N tok/s`,
+  `decode N tok/s`, `N tok/s | tg`, `N MB of VRAM free`, …). A mismatch shows a
+  warning on the dashboard; the raw log is always shown regardless.
+- `--pretty` needs a real terminal, so the GUI runs the engine in its default
+  timestamped-log mode.
+- `--mtp` cannot yet be passed as a bare flag (no value); enter a number or
+  leave it empty for the engine default.
+- `/metrics` and `/v1/vram` response schemas are undocumented, so they are
+  displayed raw until field names are confirmed against a live server.

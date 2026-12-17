@@ -1,0 +1,68 @@
+//! Persistent app settings (engine path, last command, per-command argument values).
+//!
+//! Stored as JSON at `%APPDATA%\ruststrata-ui\settings.json`.
+
+use std::{
+    collections::BTreeMap,
+    fs,
+    path::PathBuf,
+};
+
+use anyhow::{Context, Result};
+use serde::{Deserialize, Serialize};
+
+use crate::cli_spec::ArgValue;
+
+#[derive(Serialize, Deserialize, Clone, Default)]
+pub struct Settings {
+    /// Path to rust.exe. Empty means "next to the GUI executable".
+    pub engine_path: String,
+    /// Last selected subcommand ("chat" or "serve").
+    pub last_command: String,
+    /// Per-subcommand argument values, keyed by long flag name.
+    pub values: BTreeMap<String, BTreeMap<String, ArgValue>>,
+}
+
+impl Settings {
+    pub fn dir() -> PathBuf {
+        dirs::config_dir()
+            .unwrap_or_else(|| PathBuf::from("."))
+            .join("ruststrata-ui")
+    }
+
+    fn file() -> PathBuf {
+        Self::dir().join("settings.json")
+    }
+
+    pub fn presets_dir() -> PathBuf {
+        Self::dir().join("presets")
+    }
+
+    pub fn load() -> Self {
+        fs::read_to_string(Self::file())
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn save(&self) -> Result<()> {
+        let dir = Self::dir();
+        fs::create_dir_all(&dir)
+            .with_context(|| format!("creating config dir {}", dir.display()))?;
+        let json = serde_json::to_string_pretty(self)?;
+        fs::write(Self::file(), json)
+            .with_context(|| format!("writing {}", Self::file().display()))?;
+        Ok(())
+    }
+}
+
+/// Resolve the engine executable path: explicit setting, else next to the GUI exe.
+pub fn resolve_engine_path(setting: &str) -> PathBuf {
+    let trimmed = setting.trim();
+    if !trimmed.is_empty() {
+        return PathBuf::from(trimmed);
+    }
+    let mut p = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("rust.exe"));
+    p.set_file_name("rust.exe");
+    p
+}
