@@ -1,25 +1,28 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-18, after first-build fixes.
+> commit** (see `AGENTS.md`). Last updated: 2026-12-18, after first successful build.
 
 ## Current state
 
-**Phase:** first sandbox build ran and failed with 11 compile errors; all
-fixes applied and statically reviewed — awaiting the second build.
+**Phase:** first successful `cargo build --release` in the user's sandbox
+(0 errors). The 5 dead-code warnings it reported are resolved by marking the
+reserved scaffold fields `#[allow(dead_code)]` — awaiting a clean rebuild and
+the user's confirmation to tag `v0.1.0`.
 **Repo:** local git, branch `master`. Commits:
 
 | Commit | What |
 |---|---|
 | `6952a71` | chore: initialize repo with README and gitignore (rust.exe excluded) |
 | `5620464` | feat: initial scaffold — egui app with run form, terminal, dashboard, settings |
-| *(this commit)* | fix: adapt to egui 0.38 panel API, sysinfo 0.40 `Gpus` Result, ureq 3 body API (first-build errors) |
+| `7174123` | fix: adapt to egui 0.38 panel API, sysinfo 0.40 `Gpus` Result, ureq 3 body API (first-build errors) |
+| *(this commit)* | chore: `#[allow(dead_code)]` on reserved fields (silences 5 build warnings) |
 
-(Hash omitted for the fix commit because the Handoff is committed together
+(Hash omitted for the latest commit because the Handoff is committed together
 with the change it describes; see `git log --oneline -5`.)
 
-**Version:** 0.1.0 (not yet tagged; tag `v0.1.0` after the user confirms the
-first successful build).
+**Version:** 0.1.0 (not yet tagged; tag `v0.1.0` once the user confirms the
+clean rebuild runs correctly).
 
 ## Decisions made (user-approved)
 
@@ -54,16 +57,12 @@ first successful build).
 
 ## Known risks / unverified
 
-1. **First build failed; fixes not yet compiler-verified** (no-build rule).
-   The reported errors were all type/lookup errors, which rustc reports before
-   borrow-checking — expect the next build may still surface borrow-check or
-   later-phase errors. Still unverified by a compiler:
-   - `sysinfo` 0.40 `Gpu::usage()` return type (assumed `Option<f32>`)
-   - `CollapsingHeader::default_open`, `Painter::line/hline/text` signatures
-   - eframe 0.38 `AppCreator` error type (assumed `Ok(Box::new(app))` works —
-     likely fine: no error was reported at `main.rs`)
-   - New `Panel`/`CentralPanel` `show(ui, …)` calls and the restructured
-     `Kind::File`/`Kind::Dir` match arm (verified against docs.rs 0.38.1)
+1. **Build verified; runtime not yet.** The release build compiles clean, so
+   all previously uncertain APIs are confirmed by the compiler
+   (`Panel`/`CentralPanel::show(&mut Ui, …)`, `Gpus::new()` Result,
+   `Gpu::usage()`, `Painter::line/hline/text`, `CollapsingHeader::default_open`,
+   `AppCreator`'s `Ok(Box::new(..))`). What remains unverified is *behavior*:
+   the app has never been run against a real engine.
 2. **Log regexes** target 1.8.5 formats seen in binary strings; unverified
    against a live run (no GGUF model available here). Dashboard warns when
    tok/s lines don't parse.
@@ -74,9 +73,9 @@ first successful build).
 
 ## Next steps (in order)
 
-1. **User rebuilds** in their sandbox: `cargo build --release`; paste any
-   remaining compiler errors back for fixing (fix → commit → update Handoff).
-   The fix-commit CHANGELOG entries fold into `v0.1.0` when it is tagged.
+1. **User rebuilds** in their sandbox (expect 0 warnings now) and runs the
+   app; on confirmation, tag `v0.1.0` and fold the `[Unreleased]` CHANGELOG
+   entries into the 0.1.0 section.
 2. Verify live behavior against a real GGUF: log formats, chat stdin,
    serve startup, `/metrics` + `/v1/vram` schemas → then upgrade dashboard
    from raw JSON to parsed fields.

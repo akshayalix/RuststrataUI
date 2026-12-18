@@ -26,6 +26,8 @@ pub enum EngineEvent {
     Line {
         stream: Stream,
         text: String,
+        /// When the line was read; reserved for future rate/timing analysis.
+        #[allow(dead_code)]
         at: Instant,
     },
     Exited {
@@ -63,7 +65,11 @@ fn spawn_line_reader<R: std::io::Read + Send + 'static>(
 
 pub struct EngineRun {
     pub pid: u32,
+    /// Full argv of the running engine; reserved for a future "show command" view.
+    #[allow(dead_code)]
     pub argv: Vec<String>,
+    /// Engine start time; reserved for future uptime display.
+    #[allow(dead_code)]
     pub started: Instant,
     /// Set when the user pressed Stop, so the exit event can say "stopped".
     pub stopping: Arc<AtomicBool>,

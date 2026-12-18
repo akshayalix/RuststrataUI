@@ -39,6 +39,8 @@ pub fn strip_ansi(s: &str) -> String {
 
 #[derive(Clone, Debug)]
 pub struct SpeedSample {
+    /// Sample timestamp; reserved for future time-window views.
+    #[allow(dead_code)]
     pub at: Instant,
     pub decode: Option<f32>,
     pub prefill: Option<f32>,

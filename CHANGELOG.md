@@ -5,6 +5,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follo
 
 ## [Unreleased]
 
+### Changed
+- Silenced the 5 dead-code warnings from the first successful release build by
+  marking reserved-for-future-use fields `#[allow(dead_code)]` (event/sample
+  timestamps, `EngineRun::argv`/`started`, `GpuSample::usage_pct`).
+  No behavior change.
+
 ### Fixed
 - First sandbox build (11 errors) — adapted code to the pinned dependency APIs:
   - egui 0.38 unified panel API: `TopBottomPanel` is gone; now uses

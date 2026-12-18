@@ -13,11 +13,15 @@ pub struct GpuSample {
     pub name: String,
     pub used_mib: Option<u64>,
     pub total_mib: Option<u64>,
+    /// GPU core utilization; reserved for a future dashboard card.
+    #[allow(dead_code)]
     pub usage_pct: Option<f32>,
 }
 
 #[derive(Clone, Debug)]
 pub struct SysSample {
+    /// Sample timestamp; reserved for future history views.
+    #[allow(dead_code)]
     pub at: Instant,
     pub cpu_pct: f32,
     pub ram_used_mib: u64,
