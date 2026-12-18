@@ -17,9 +17,6 @@ use crate::{
     telemetry::{self, SpeedTracker},
 };
 
-/// The rustingstrata version this GUI's telemetry parsers target.
-pub const TARGET_CLI_VERSION: &str = "1.8.5";
-
 const MAX_LOG_LINES: usize = 4000;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -651,8 +648,8 @@ impl App {
         if self.tracker.unparsed_suspicious > 0 {
             ui.label(
                 egui::RichText::new(format!(
-                    "note: {} tok/s lines did not match the 1.8.5 parsers — the log \
-                     format may have changed; the raw log below is unaffected",
+                    "note: {} tok/s lines did not match the known parsers — the \
+                     engine's log format may have changed; the raw log below is unaffected",
                     self.tracker.unparsed_suspicious
                 ))
                 .weak()
@@ -757,16 +754,7 @@ impl App {
                 self.check_engine_version();
             }
             if let Some(v) = &self.engine_version {
-                let ok = v.contains(TARGET_CLI_VERSION);
-                let color = if ok {
-                    egui::Color32::LIGHT_GREEN
-                } else {
-                    egui::Color32::YELLOW
-                };
-                ui.label(
-                    egui::RichText::new(format!("{v}  (target: {TARGET_CLI_VERSION})"))
-                        .color(color),
-                );
+                ui.label(format!("Engine version: {v}"));
             }
         });
 

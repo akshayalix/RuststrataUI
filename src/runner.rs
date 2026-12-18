@@ -151,8 +151,12 @@ impl EngineRun {
         self.stopping.store(true, Ordering::Relaxed);
         #[cfg(windows)]
         {
+            use std::os::windows::process::CommandExt;
             let _ = Command::new("taskkill")
                 .args(["/PID", &self.pid.to_string(), "/T", "/F"])
+                // CREATE_NO_WINDOW: taskkill is a console app; without this a
+                // console window flashes on screen every time Stop is pressed.
+                .creation_flags(0x0800_0000)
                 .status();
         }
         #[cfg(not(windows))]

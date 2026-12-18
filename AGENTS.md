@@ -22,9 +22,12 @@ override generic defaults when they conflict.
 
 ## Project context
 
-- Target CLI: `rust.exe` — **rustingstrata 1.8.5** (Windows x86_64), a
+- Target CLI: `rust.exe` — **rustingstrata** (Windows x86_64), a
   llama.cpp-style GGUF inference engine. Subcommands: `chat`, `serve`,
   `generate`, `info`, `bench`, `perplexity`, `calibrate`, …
+  The GUI is **version-agnostic** (decision 2026-12-18): it never gates on or
+  judges the engine version, it just displays whatever `rust.exe --version`
+  reports. Do not re-introduce a pinned target version.
 - GUI stack (decided): **egui/eframe 0.38**, `rfd` 0.18, `sysinfo` 0.40,
   `ureq` 3, serde/serde_json, crossbeam-channel, regex, dirs.
   Requires Rust **1.95+**, edition 2024.
@@ -32,11 +35,15 @@ override generic defaults when they conflict.
   non-painting work and `ui(&mut self, ui: &mut Ui, frame)` for rendering;
   the app creator returns `Ok(Box::new(...))`.
 - Argument surface lives in `src/cli_spec.rs` — transcribed from
-  `rust.exe <cmd> --help` of 1.8.5. If the CLI version changes, re-check
-  `--help` output and update the spec + telemetry parsers together.
-- Telemetry targets 1.8.5 log formats (`prefill N tok/s`, `decode N tok/s`,
-  `N tok/s | tg|gen`, `N MB of VRAM free`, `N MB of RAM reserved`) plus
-  `serve` endpoints `/metrics` and `/v1/vram` (schemas not yet confirmed).
+  `rust.exe <cmd> --help` of 1.8.5 (the newest release verified). If the CLI
+  version changes, re-check `--help` output and update the spec + telemetry
+  parsers together.
+- Telemetry parsers target the log formats verified in 1.8.5 (`prefill N tok/s`,
+  `decode N tok/s`, `N tok/s | tg|gen`, `N MB of VRAM free`,
+  `N MB of RAM reserved`) plus `serve` endpoints `/metrics` and `/v1/vram`
+  (schemas not yet confirmed). Unparseable tok/s lines show a dashboard
+  warning instead of failing — treat that warning as the signal to re-verify
+  formats against the newer engine release.
 
 ## Verification checklist before committing
 

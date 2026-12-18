@@ -6,12 +6,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follo
 ## [Unreleased]
 
 ### Changed
+- Engine targeting is now **version-agnostic**: no pinned `1.8.5` target
+  version, no pass/fail coloring in Settings — the GUI just displays whatever
+  version `rust.exe --version` reports (window title no longer names a target
+  either). Telemetry parsers keep their 1.8.5-verified formats; unparsed lines
+  warn instead of failing, which is the signal to re-verify for new releases.
 - Silenced the 5 dead-code warnings from the first successful release build by
   marking reserved-for-future-use fields `#[allow(dead_code)]` (event/sample
   timestamps, `EngineRun::argv`/`started`, `GpuSample::usage_pct`).
   No behavior change.
 
 ### Fixed
+- Pressing **Stop** no longer flashes a console window: `taskkill` now runs
+  with `CREATE_NO_WINDOW`.
 - First sandbox build (11 errors) — adapted code to the pinned dependency APIs:
   - egui 0.38 unified panel API: `TopBottomPanel` is gone; now uses
     `egui::Panel::top(..).show(ui, ..)` and `CentralPanel::default().show(ui, ..)`
@@ -27,6 +34,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follo
   the `Lines` iterator correctly.
 - `Kind::File { gguf } | Kind::Dir` or-pattern restructured (gguf filter now
   resolved via `matches!`); minor warning cleanups (unused import, `mut`).
+
+### Added
+- `UI_RESEARCH.md`: research notes and layout proposals for the planned UI
+  restyle (egui 0.37/0.38 capabilities, design principles, app-specific
+  checklist). Not implemented yet.
 
 ## [0.1.0] - 2026-12-17
 
