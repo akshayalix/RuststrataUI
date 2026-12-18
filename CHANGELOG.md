@@ -5,6 +5,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follo
 
 ## [Unreleased]
 
+### Fixed
+- First sandbox build (11 errors) — adapted code to the pinned dependency APIs:
+  - egui 0.38 unified panel API: `TopBottomPanel` is gone; now uses
+    `egui::Panel::top(..).show(ui, ..)` and `CentralPanel::default().show(ui, ..)`
+    (panels take `&mut Ui`, not `&Context`).
+  - sysinfo 0.40: `Gpus::new()` returns `Result`; sampler degrades gracefully
+    (CPU/RAM keep sampling) when GPU enumeration fails.
+  - ureq 3: response bodies read via `body_mut().read_to_string()`
+    (`Response::into_string()` no longer exists).
+- `write_preset` never passed the built string to `fs::write` (would not have
+  saved anything even if it compiled).
+- Runner: stdout/stderr reader threads unified behind a generic helper
+  (the old array mixed `ChildStdout`/`ChildStderr`), and line iteration uses
+  the `Lines` iterator correctly.
+- `Kind::File { gguf } | Kind::Dir` or-pattern restructured (gguf filter now
+  resolved via `matches!`); minor warning cleanups (unused import, `mut`).
+
 ## [0.1.0] - 2026-12-17
 
 ### Added

@@ -4,7 +4,7 @@
 
 use std::{
     io::{BufRead, BufReader, Write},
-    process::{Child, Command, Stdio},
+    process::{Command, Stdio},
     sync::{
         atomic::{AtomicBool, Ordering},
         Arc,
@@ -13,7 +13,7 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use crossbeam_channel::{Receiver, unbounded};
+use crossbeam_channel::{Receiver, Sender, unbounded};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stream {
@@ -31,6 +31,34 @@ pub enum EngineEvent {
     Exited {
         code: Option<i32>,
     },
+}
+
+/// Read lines from one child pipe and forward them as events until EOF or error.
+fn spawn_line_reader<R: std::io::Read + Send + 'static>(
+    stream: Stream,
+    reader: R,
+    tx: Sender<EngineEvent>,
+) {
+    std::thread::spawn(move || {
+        let mut lines = BufReader::new(reader).lines();
+        while let Some(line) = lines.next() {
+            match line {
+                Ok(line) => {
+                    if tx
+                        .send(EngineEvent::Line {
+                            stream,
+                            text: line,
+                            at: Instant::now(),
+                        })
+                        .is_err()
+                    {
+                        break;
+                    }
+                }
+                Err(_) => break,
+            }
+        }
+    });
 }
 
 pub struct EngineRun {
@@ -68,26 +96,8 @@ impl EngineRun {
         let stderr = child.stderr.take().context("child has no stderr")?;
 
         let (tx, rx) = unbounded();
-        for (stream, reader) in [(Stream::Stdout, stdout), (Stream::Stderr, stderr)] {
-            let tx = tx.clone();
-            std::thread::spawn(move || {
-                let mut lines = BufReader::new(reader).lines();
-                loop {
-                    match lines.next_line() {
-                        Ok(Some(line)) => {
-                            if tx
-                                .send(EngineEvent::Line { stream, text: line, at: Instant::now() })
-                                .is_err()
-                            {
-                                break;
-                            }
-                        }
-                        Ok(None) => break,
-                        Err(_) => break,
-                    }
-                }
-            });
-        }
+        spawn_line_reader(Stream::Stdout, stdout, tx.clone());
+        spawn_line_reader(Stream::Stderr, stderr, tx.clone());
 
         // Waiter thread: owns the Child and reports termination exactly once.
         let tx_wait = tx.clone();

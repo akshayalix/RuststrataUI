@@ -1,4 +1,4 @@
-# Agent.md — Workspace Rules
+# AGENTS.md — Workspace Rules
 
 Rules for any AI agent (or human) working in this repository. These rules
 override generic defaults when they conflict.

@@ -148,7 +148,7 @@ impl App {
     fn save_preset(&mut self) {
         let dir = Settings::presets_dir();
         let _ = std::fs::create_dir_all(&dir);
-        let mut dlg = rfd::FileDialog::new()
+        let dlg = rfd::FileDialog::new()
             .set_directory(dir)
             .add_filter("Preset", &["txt", "preset"]);
         if let Some(path) = dlg.save_file() {
@@ -166,7 +166,7 @@ impl App {
     fn load_preset(&mut self) {
         let dir = Settings::presets_dir();
         let _ = std::fs::create_dir_all(&dir);
-        let mut dlg = rfd::FileDialog::new()
+        let dlg = rfd::FileDialog::new()
             .set_directory(dir)
             .add_filter("Preset", &["txt", "preset"]);
         if let Some(path) = dlg.pick_file() {
@@ -280,10 +280,8 @@ impl eframe::App for App {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        let ctx = ui.ctx().clone();
-
         // --- top bar ---------------------------------------------------------
-        egui::TopBottomPanel::top("top_bar").show(&ctx, |ui| {
+        egui::Panel::top("top_bar").show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.strong(format!(
                     "RuststrataUI v{}",
@@ -296,7 +294,7 @@ impl eframe::App for App {
                     .show_ui(ui, |ui| {
                         for c in cli_spec::COMMANDS {
                             if ui
-                                .selectable_value(&mut self.command, c.to_string(), c)
+                                .selectable_value(&mut self.command, c.to_string(), *c)
                                 .clicked()
                             {
                                 self.settings.last_command = self.command.clone();
@@ -324,7 +322,7 @@ impl eframe::App for App {
         });
 
         // --- central panel ----------------------------------------------------
-        egui::CentralPanel::default().show(&ctx, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             ui.horizontal(|ui| {
                 let tabs = ["Run", "Terminal", "Dashboard", "Settings"];
                 let mut new_tab = None;
@@ -471,8 +469,9 @@ impl App {
                     ArgValue::Val(sel)
                 };
             }
-            Kind::File { gguf } | Kind::Dir => {
+            Kind::File { .. } | Kind::Dir => {
                 let is_dir = matches!(spec.kind, Kind::Dir);
+                let gguf = matches!(spec.kind, Kind::File { gguf: true });
                 let mut s = match &next {
                     ArgValue::Val(s) => s.clone(),
                     _ => String::new(),
@@ -491,7 +490,7 @@ impl App {
                 if ui.button("Browse…").clicked() {
                     let mut dlg = rfd::FileDialog::new();
                     if !is_dir {
-                        if *gguf {
+                        if gguf {
                             dlg = dlg.add_filter("GGUF models", &["gguf"]);
                         } else {
                             dlg = dlg.add_filter("All files", &["*"]);

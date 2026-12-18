@@ -162,8 +162,8 @@ pub fn fetch_serve_metrics(addr: &str) -> (Option<String>, Option<String>) {
     let get = |path: &str| {
         ureq::get(&format!("http://{addr}{path}"))
             .call()
-            .and_then(|r| r.into_string())
             .ok()
+            .and_then(|mut r| r.body_mut().read_to_string().ok())
     };
     (get("/metrics"), get("/v1/vram"))
 }

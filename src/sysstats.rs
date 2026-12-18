@@ -32,7 +32,8 @@ pub fn spawn_sampler() -> Receiver<SysSample> {
         let Ok(mut sys) = System::new_all() else {
             return;
         };
-        let mut gpus = Gpus::new();
+        // GPU enumeration can fail on some systems; keep sampling CPU/RAM anyway.
+        let mut gpus = Gpus::new().ok();
         let mut tick: u32 = 0;
         loop {
             std::thread::sleep(Duration::from_secs(1));
@@ -40,18 +41,22 @@ pub fn spawn_sampler() -> Receiver<SysSample> {
             sys.refresh_memory();
             // GPU enumeration is more expensive; refresh it every ~5 s.
             if tick % 5 == 0 {
-                gpus.refresh(true);
+                if let Some(g) = gpus.as_mut() {
+                    g.refresh(true);
+                }
             }
             tick = tick.wrapping_add(1);
 
             let mut gpu_samples = Vec::new();
-            for gpu in &*gpus {
-                gpu_samples.push(GpuSample {
-                    name: gpu.model().unwrap_or("GPU").to_string(),
-                    used_mib: gpu.used_memory().map(|kib| kib / 1024),
-                    total_mib: gpu.total_memory().map(|kib| kib / 1024),
-                    usage_pct: gpu.usage(),
-                });
+            if let Some(g) = gpus.as_mut() {
+                for gpu in g.iter() {
+                    gpu_samples.push(GpuSample {
+                        name: gpu.model().unwrap_or("GPU").to_string(),
+                        used_mib: gpu.used_memory().map(|kib| kib / 1024),
+                        total_mib: gpu.total_memory().map(|kib| kib / 1024),
+                        usage_pct: gpu.usage(),
+                    });
+                }
             }
 
             let sample = SysSample {

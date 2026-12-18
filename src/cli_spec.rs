@@ -263,7 +263,7 @@ pub fn write_preset(path: &std::path::Path, values: &BTreeMap<String, ArgValue>)
             ArgValue::Val(_) => {}
         }
     }
-    std::fs::write(path).with_context(|| format!("writing preset {}", path.display()))
+    std::fs::write(path, out).with_context(|| format!("writing preset {}", path.display()))
 }
 
 /// Load a preset file into the form (replaces existing values for listed flags).
