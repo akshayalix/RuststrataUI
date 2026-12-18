@@ -1,15 +1,13 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-18, after version-agnostic
-> targeting + silent Stop + UI research.
+> commit** (see `AGENTS.md`). Last updated: 2026-12-18, `v0.1.0` tagged.
 
 ## Current state
 
-**Phase:** first successful build done; two user-requested changes landed
-(version-agnostic engine targeting, silent Stop) plus UI design research
-(`UI_RESEARCH.md`) for the planned restyle. Awaiting rebuild/confirmation to
-tag `v0.1.0`; UI restyle is the next feature work after that.
+**Phase:** 🎉 **`v0.1.0` released** — user confirmed a clean release build
+(0 errors, 0 warnings) and correct Stop behaviour. First feature work
+afterwards: live GGUF verification, then the UI restyle (`UI_RESEARCH.md`).
 **Repo:** local git, branch `master`. Commits:
 
 | Commit | What |
@@ -18,13 +16,14 @@ tag `v0.1.0`; UI restyle is the next feature work after that.
 | `5620464` | feat: initial scaffold — egui app with run form, terminal, dashboard, settings |
 | `7174123` | fix: adapt to egui 0.38 panel API, sysinfo 0.40 `Gpus` Result, ureq 3 body API (first-build errors) |
 | `a075eab` | chore: `#[allow(dead_code)]` on reserved fields (silences 5 build warnings) |
-| *(this commit)* | feat: version-agnostic engine targeting, silent Stop, UI research notes |
+| `79d2946` | feat: version-agnostic engine targeting, silent Stop, UI research notes |
+| *(this commit)* | docs: fold changelog into the 0.1.0 release; tag `v0.1.0` |
 
 (Hash omitted for the latest commit because the Handoff is committed together
 with the change it describes; see `git log --oneline -5`.)
 
-**Version:** 0.1.0 (not yet tagged; tag `v0.1.0` once the user confirms the
-clean rebuild runs correctly).
+**Version:** **0.1.0 — tagged `v0.1.0`** (2026-12-18). Next version line:
+0.2.x (UI restyle + live-verification follow-ups).
 
 ## Decisions made (user-approved)
 
@@ -79,16 +78,12 @@ clean rebuild runs correctly).
 
 ## Next steps (in order)
 
-1. **User rebuilds** in their sandbox and runs the app (verify: Stop no
-   longer flashes a console; Settings shows the engine version without
-   target coloring); on confirmation, tag `v0.1.0` and fold the
-   `[Unreleased]` CHANGELOG entries into the 0.1.0 section.
-2. Verify live behavior against a real GGUF: log formats, chat stdin,
+1. Verify live behavior against a real GGUF: log formats, chat stdin,
    serve startup, `/metrics` + `/v1/vram` schemas → then upgrade dashboard
    from raw JSON to parsed fields.
-3. **UI restyle** per `UI_RESEARCH.md`: pick layout direction A (sidebar)
+2. **UI restyle** per `UI_RESEARCH.md`: pick layout direction A (sidebar)
    or B (polished top tabs) with the user, then implement the checklist.
-4. Extend spec to `generate` / `bench` if wanted.
+3. Extend spec to `generate` / `bench` if wanted.
 
 ## How to resume
 
