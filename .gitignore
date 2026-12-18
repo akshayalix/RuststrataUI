@@ -1,5 +1,6 @@
 # Build artifacts
 /target/
+/build/
 **/*.rs.bk
 
 # The inference engine binary is 34 MB and distribution-specific;

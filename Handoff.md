@@ -17,7 +17,8 @@ afterwards: live GGUF verification, then the UI restyle (`UI_RESEARCH.md`).
 | `7174123` | fix: adapt to egui 0.38 panel API, sysinfo 0.40 `Gpus` Result, ureq 3 body API (first-build errors) |
 | `a075eab` | chore: `#[allow(dead_code)]` on reserved fields (silences 5 build warnings) |
 | `79d2946` | feat: version-agnostic engine targeting, silent Stop, UI research notes |
-| *(this commit)* | docs: fold changelog into the 0.1.0 release; tag `v0.1.0` |
+| `9e73a45` | docs: fold changelog into the 0.1.0 release; tag `v0.1.0` |
+| *(this commit)* | chore: ignore `/build/` folder |
 
 (Hash omitted for the latest commit because the Handoff is committed together
 with the change it describes; see `git log --oneline -5`.)
