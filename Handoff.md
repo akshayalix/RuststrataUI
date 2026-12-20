@@ -2,20 +2,23 @@
 
 > Single source of truth for project state. **Update this file in every
 > commit** (see `AGENTS.md`). Last updated: 2026-12-20 — Impulse restyle
-> **complete** (phases 1–7); shipped as **0.2.0** (untagged, pending user
-> approval). Runtime verification against a real engine is next.
+> landed as **0.2.0** (untagged), but the user's build **fails with 38 compile
+> errors** (API mismatches in the restyle; egui itself is fine). Root causes +
+> verified fixes are recorded under **Build findings**; fixes **not yet applied**.
 
 ## Current state
 
-**Phase:** Impulse restyle **complete** — shipped as **0.2.0** (untagged). All
-four decisions confirmed (UI_IMPULSE.md §5). Phase 1 bundled the OFL Chakra
-Petch + JetBrains Mono fonts (`assets/fonts/`) and the theme layer
-(`src/fonts.rs` + `src/theme.rs`); phases 2–7 rewrote `src/app.rs` into the
-Impulse shell — 52px top bar (brand + command selector + Start/Stop), 220px
-sidebar nav, 30px status strip, and the four restyled tab bodies (Run /
-Terminal / Dashboard / Settings) — on top of the unchanged engine/telemetry
-logic. **Next:** runtime verification against a real GGUF (the app has never
-been run), then tag 0.2.0 on user approval.
+**Phase:** Impulse restyle **implemented but NOT building.** Phases 1–7 landed
+as **0.2.0** (untagged): OFL Chakra Petch + JetBrains Mono fonts
+(`assets/fonts/`), theme layer (`src/fonts.rs` + `src/theme.rs`), and the
+Impulse shell in `src/app.rs` (52px top bar, 220px sidebar nav, 30px status
+strip, four restyled tabs) over the unchanged engine/telemetry logic. The
+user's build of 0.2.0 **fails with 38 compile errors** — all API mismatches
+introduced in the restyle (see **Build findings** below). egui/eframe 0.38 is
+the correct, intended stack; "Impulse" is a design language (`UI_IMPULSE.md`)
+applied through egui's theme layer, not a separate library. **Next:** apply the
+five verified fixes to `src/theme.rs` + `src/app.rs`, re-verify by inspection,
+commit, then runtime-verify against a real GGUF and tag 0.2.0 on approval.
 **Repo:** local git, branch `master`. Commits:
 
 | Commit | What |
@@ -29,14 +32,37 @@ been run), then tag 0.2.0 on user approval.
 | *(previous)* | chore: ignore `/build/` folder |
 | *(previous)* | docs: Impulse design-language research + egui restyle plan (`UI_IMPULSE.md`); gitignore `/ref/` |
 | `0be8840` | feat: bundle OFL fonts + Impulse theme tokens (restyle phase 1) |
-| *(this commit)* | feat: Impulse restyle — sidebar layout, status strip, restyled tabs (phases 2–7), release 0.2.0 |
+| `e50dbde` | feat: Impulse restyle — sidebar layout, status strip, restyled tabs (phases 2–7), release 0.2.0 |
+| *(pending)* | fix: correct egui 0.38 API usage in restyle (see Build findings) |
 
-(Hash omitted for the latest commit because the Handoff is committed together
-with the change it describes; see `git log --oneline -5`.)
+(The pending fix commit's hash is omitted because the Handoff is committed
+together with the change it describes; see `git log --oneline -5`.)
 
 **Version:** **0.2.0** (Impulse restyle) — bumped + changelogged, **untagged**.
 `v0.1.0` was tagged 2026-12-18. Do **not** tag `v0.2.0` until the user approves
 (after a runtime check).
+
+## Build findings — 0.2.0 restyle (38 compile errors)
+
+The user built 0.2.0 in their sandbox and got **38 errors**. They are **not** an
+egui problem — egui/eframe 0.38 is the intended stack. They are API mismatches
+introduced by the restyle (code written against recalled APIs and never compiled
+here, per the no-build rule). "Impulse" is the **design language** in
+`UI_IMPULSE.md`, translated into egui code via `src/theme.rs`; it has no runtime
+of its own. Five root causes, each verified against the 0.38.1 source / docs.rs:
+
+| # | What's wrong | Where | Cause | Fix |
+|---|---|---|---|---|
+| 1 | Color tokens call a non-`const` fn in a `const` context | `src/theme.rs` color tokens, lines 34–79 (20 sites) | `Color32::from_rgba_unmultiplied` is `pub fn`, not `pub const fn`; the struct's fields are private, so literals won't work either | Use `Color32::from_rgba_unmultiplied_const(...)` — same semantics, `pub const fn` (verified on docs.rs) |
+| 2 | `WidgetVisuals` not found at the `egui::` root (import fails; 5 literals cascade) | `src/theme.rs:16` import; literals at 374–413 | The type lives at `egui::style::WidgetVisuals`, not the egui root | Import from `egui::style` (e.g. `use egui::style::{Widgets, WidgetVisuals};`); the 6-field literals are otherwise correct |
+| 3 | `Margin::same` called with `f32`, wants `i8` | `src/app.rs` 314/326/338/347/1038/1053/1077; `src/theme.rs` 417/418 (9 sites) | Signature is `Margin::same(margin: i8)` | Pass integer literals: `same(7)`, `same(0)`, `same(16)`, `same(10)`, `same(12)`, `same(8)` |
+| 4 | `Align2::CENTER_LEFT` doesn't exist | `src/app.rs:470,477` | egui names `Align2` horizontal-then-vertical | Use `Align2::LEFT_CENTER` |
+| 5 | `paint_pulse` passes a `Rect` where `Pos2` is expected; reads `.x`/`.y` off a `Rect` | `src/app.rs:1009–1029` | `Ui::cursor()` returns a `Rect` in 0.38; the code treats it as a `Pos2` | `let origin = ui.cursor().min;` (a `Pos2`); then `from_min_size(origin, …)` and `origin.x`/`origin.y` work unchanged |
+
+**Verification method here:** static review + docs.rs / ecolor 0.38.1 source (no
+builds, per AGENTS.md). After editing, grep `src/` for stragglers
+(`from_rgba_unmultiplied(`, `Margin::same(`, `CENTER_LEFT`, `ui.cursor()`) —
+rustc may have suppressed downstream errors behind the first ones.
 
 ## Decisions made (user-approved)
 
@@ -52,7 +78,7 @@ with the change it describes; see `git log --oneline -5`.)
 | sysinfo 0.40 GPUs | `Gpus::new()` returns `Result`; degrade gracefully instead of failing the sampler |
 | Engine versioning | **Version-agnostic** (2026-12-18): never gate on or judge the engine version; display what `rust.exe --version` reports. Parsers keep 1.8.5-verified formats; the dashboard's unparsed-line warning is the re-verification signal. Do not re-add a pinned target. |
 | UI restyle | Target look = **Impulse "hud" preset** (user-supplied reference, 2026-12-20): dark tactical HUD, lime `#c6ff3d` accent, uppercase tracked Chakra Petch + JetBrains Mono, hairline borders, zero radius, no glow/blur. Full brief + phased plan in `UI_IMPULSE.md`; layout direction A (sidebar + top bar + bottom status strip) recommended. **Reference code is GPL-3.0 — reimplement the look, never copy code/assets; fonts are OFL (bundle official copies).** Open decisions: accent, font bundling, scope (UI_IMPULSE.md §5) |
-| UI restyle decisions | **Confirmed by user 2026-12-20:** (1) layout = **sidebar + top bar + bottom status strip** (direction A); (2) accent = **lime `#c6ff3d`**; (3) **bundle OFL Chakra Petch + JetBrains Mono** (done — `assets/fonts/`, a subset of the gitignored `fonts/` downloads). Implementation **complete 2026-12-20**: phases 1–7 landed as **0.2.0** (untagged); runtime verification pending. |
+| UI restyle decisions | **Confirmed by user 2026-12-20:** (1) layout = **sidebar + top bar + bottom status strip** (direction A); (2) accent = **lime `#c6ff3d`**; (3) **bundle OFL Chakra Petch + JetBrains Mono** (done — `assets/fonts/`, a subset of the gitignored `fonts/` downloads). Implementation landed as **0.2.0** (untagged) 2026-12-20 but **does not compile** (38 errors — see **Build findings**); fixes pending, then runtime verification. |
 | Reference project | `ref/impulse/` is gitignored (`/ref/`): kept on disk for research, never committed (GPL-3.0) |
 
 ## What exists
@@ -88,11 +114,12 @@ with the change it describes; see `git log --oneline -5`.)
 
 ## Known risks / unverified
 
-1. **Build verified; runtime not yet.** The release build compiles clean, so
-   all previously uncertain APIs are confirmed by the compiler
-   (`Panel`/`CentralPanel::show(&mut Ui, …)`, `Gpus::new()` Result,
-   `Gpu::usage()`, `Painter::line/hline/text`, `CollapsingHeader::default_open`,
-   `AppCreator`'s `Ok(Box::new(..))`). What remains unverified is *behavior*:
+1. **Build NOT verified for 0.2.0; runtime never.** The 0.1.0 release build
+   compiled clean (confirming `Panel`/`CentralPanel::show(&mut Ui, …)`,
+   `Gpus::new()` Result, `Gpu::usage()`, `Painter::line/hline/text`,
+   `CollapsingHeader::default_open`, `AppCreator`'s `Ok(Box::new(..))`), but the
+   **0.2.0 restyle does not compile** — 38 errors from API mismatches (see
+   **Build findings** above). Even after the fixes, *behavior* is unverified:
    the app has never been run against a real engine.
 2. **Log regexes** target formats verified in 1.8.5; unverified against a
    live run (no GGUF model available here). Dashboard warns when tok/s lines
@@ -102,8 +129,9 @@ with the change it describes; see `git log --oneline -5`.)
    against a live `serve` instance.
 4. `--mtp` bare flag (no value) not expressible yet; number or empty only.
 5. `--pretty` needs a real TTY — GUI runs default timestamped-log mode.
-6. **Restyle not runtime-verified.** Phases 1–7 are compile-checked by
-   inspection only (no builds here); the bundled fonts, `theme::apply` and the
+6. **Restyle not runtime-verified — and not yet compiling.** Phases 1–7 were
+   compile-checked by inspection only (no builds here), which **missed the 38
+   API errors** in **Build findings**; the bundled fonts, `theme::apply` and the
    new shell/tabs have never been run. Watch for: missing-glyph fallbacks
    (geometric shapes ■ ▶ ▸ may fall back to a built-in font), `WidgetVisuals`
    state coverage, and whether the accent-filled Start button shows a hover wash
@@ -117,16 +145,20 @@ with the change it describes; see `git log --oneline -5`.)
 
 ## Next steps (in order)
 
-1. **Runtime-verify the restyle** against a real GGUF: fonts/glyphs render,
+1. **Apply the five Build-findings fixes** to `src/theme.rs` + `src/app.rs`,
+   re-verify by inspection (grep for stragglers), commit as `fix:`, and update
+   this Handoff in the same commit. Do **not** tag.
+2. **User rebuilds** in their sandbox; confirm 0 errors.
+3. **Runtime-verify the restyle** against a real GGUF: fonts/glyphs render,
    theme surfaces + hairlines look right, top bar / sidebar / status strip lay
    out at the 940×620 min and 1280×860 default, Start/Stop + command selector
    work, the four tabs render. Fix anything that looks off (hover wash, pulse
    placement, nav tracking).
-2. **Tag `v0.2.0`** once the user approves the look (do not tag before then).
-3. Verify live engine behavior: log formats, chat stdin, serve startup,
+4. **Tag `v0.2.0`** once the user approves the look (do not tag before then).
+5. Verify live engine behavior: log formats, chat stdin, serve startup,
    `/metrics` + `/v1/vram` schemas → then upgrade dashboard from raw JSON to
    parsed fields.
-4. Extend spec to `generate` / `bench` if wanted.
+6. Extend spec to `generate` / `bench` if wanted.
 
 ## How to resume
 
