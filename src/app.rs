@@ -311,7 +311,7 @@ impl eframe::App for App {
                 egui::Frame::NONE
                     .fill(color::PANEL_FILL)
                     .corner_radius(egui::CornerRadius::ZERO)
-                    .inner_margin(egui::Margin::same(7.0)),
+                    .inner_margin(egui::Margin::same(7)),
             )
             .show(ui, |ui| self.render_top_bar(ui));
 
@@ -323,7 +323,7 @@ impl eframe::App for App {
                 egui::Frame::NONE
                     .fill(color::PANEL_FILL)
                     .corner_radius(egui::CornerRadius::ZERO)
-                    .inner_margin(egui::Margin::same(0.0)),
+                    .inner_margin(egui::Margin::same(0)),
             )
             .show(ui, |ui| self.render_status_bar(ui));
 
@@ -335,7 +335,7 @@ impl eframe::App for App {
                 egui::Frame::NONE
                     .fill(color::PANEL_FILL)
                     .corner_radius(egui::CornerRadius::ZERO)
-                    .inner_margin(egui::Margin::same(0.0)),
+                    .inner_margin(egui::Margin::same(0)),
             )
             .show(ui, |ui| self.render_sidebar(ui));
 
@@ -344,7 +344,7 @@ impl eframe::App for App {
                 egui::Frame::NONE
                     .fill(color::STAGE_BASE)
                     .corner_radius(egui::CornerRadius::ZERO)
-                    .inner_margin(egui::Margin::same(16.0)),
+                    .inner_margin(egui::Margin::same(16)),
             )
             .show(ui, |ui| match self.tab {
                 0 => self.render_run_tab(ui),
@@ -467,14 +467,14 @@ impl App {
         }
         painter.text(
             egui::pos2(rect.left() + 18.0, rect.center().y),
-            egui::Align2::CENTER_LEFT,
+            egui::Align2::LEFT_CENTER,
             num,
             theme::mono(11.0),
             color::TEXT_4,
         );
         painter.text(
             egui::pos2(rect.left() + 46.0, rect.center().y),
-            egui::Align2::CENTER_LEFT,
+            egui::Align2::LEFT_CENTER,
             label,
             theme::ui_bold(12.5),
             if selected { color::TEXT_1 } else { color::TEXT_2 },
@@ -1008,7 +1008,7 @@ fn square_dot(ui: &mut egui::Ui, size: f32, fill: egui::Color32) {
 /// the top bar's bottom edge (§2).
 fn paint_pulse(ui: &egui::Ui) {
     let painter = ui.painter();
-    let origin = ui.cursor();
+    let origin = ui.cursor().min;
     let width = ui.available_width();
     // Mirror the sparkline's proven `rect.x_range()` / `rect.bottom()` pattern.
     let rect = egui::Rect::from_min_size(origin, egui::vec2(width, 0.0));
@@ -1035,7 +1035,7 @@ fn recessed_frame(ui: &mut egui::Ui, add_contents: impl FnOnce(&mut egui::Ui)) {
         .fill(color::SUNKEN)
         .stroke(egui::Stroke::new(1.0, color::STROKE_1))
         .corner_radius(egui::CornerRadius::ZERO)
-        .inner_margin(egui::Margin::same(10.0))
+        .inner_margin(egui::Margin::same(10))
         .show(ui, add_contents);
 }
 
@@ -1050,7 +1050,7 @@ fn framed_section(
         .fill(color::PANEL_FILL)
         .stroke(egui::Stroke::new(1.0, color::STROKE_1))
         .corner_radius(egui::CornerRadius::ZERO)
-        .inner_margin(egui::Margin::same(12.0))
+        .inner_margin(egui::Margin::same(12))
         .show(ui, |ui| {
             ui.label(theme::group(title));
             ui.add_space(8.0);
@@ -1074,7 +1074,7 @@ fn stat_card(ui: &mut egui::Ui, title: &str, value: String) {
         .fill(color::PANEL_FILL)
         .stroke(egui::Stroke::new(1.0, color::STROKE_1))
         .corner_radius(egui::CornerRadius::ZERO)
-        .inner_margin(egui::Margin::same(12.0))
+        .inner_margin(egui::Margin::same(12))
         .show(ui, |ui| {
             ui.vertical(|ui| {
                 ui.label(theme::eyebrow(title));

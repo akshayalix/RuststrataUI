@@ -1,24 +1,26 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-20 — Impulse restyle
-> landed as **0.2.0** (untagged), but the user's build **fails with 38 compile
-> errors** (API mismatches in the restyle; egui itself is fine). Root causes +
-> verified fixes are recorded under **Build findings**; fixes **not yet applied**.
+> commit** (see `AGENTS.md`). Last updated: 2026-12-20 — the five verified
+> fixes for the 0.2.0 build's 38 compile errors are **applied** (see Build
+> findings). Awaiting the user's sandbox rebuild, then runtime verification,
+> then tag `v0.2.0` on approval.
 
 ## Current state
 
-**Phase:** Impulse restyle **implemented but NOT building.** Phases 1–7 landed
-as **0.2.0** (untagged): OFL Chakra Petch + JetBrains Mono fonts
-(`assets/fonts/`), theme layer (`src/fonts.rs` + `src/theme.rs`), and the
-Impulse shell in `src/app.rs` (52px top bar, 220px sidebar nav, 30px status
-strip, four restyled tabs) over the unchanged engine/telemetry logic. The
-user's build of 0.2.0 **fails with 38 compile errors** — all API mismatches
-introduced in the restyle (see **Build findings** below). egui/eframe 0.38 is
-the correct, intended stack; "Impulse" is a design language (`UI_IMPULSE.md`)
-applied through egui's theme layer, not a separate library. **Next:** apply the
-five verified fixes to `src/theme.rs` + `src/app.rs`, re-verify by inspection,
-commit, then runtime-verify against a real GGUF and tag 0.2.0 on approval.
+**Phase:** Impulse restyle implemented; **build fixes applied, awaiting the
+user's rebuild.** Phases 1–7 landed as **0.2.0** (untagged): OFL Chakra Petch +
+JetBrains Mono fonts (`assets/fonts/`), theme layer (`src/fonts.rs` +
+`src/theme.rs`), and the Impulse shell in `src/app.rs` (52px top bar, 220px
+sidebar nav, 30px status strip, four restyled tabs) over the unchanged
+engine/telemetry logic. The user's build of 0.2.0 failed with 38 compile
+errors — all API mismatches introduced in the restyle (see **Build findings**
+below); the five verified fixes are now **applied** (this commit) and
+straggler-grepped clean, but not compiled here (no-build rule). egui/eframe
+0.38 is the correct, intended stack; "Impulse" is a design language
+(`UI_IMPULSE.md`) applied through egui's theme layer, not a separate library.
+**Next:** the user rebuilds in their sandbox (confirm 0 errors), then
+runtime-verify against a real GGUF and tag 0.2.0 on approval.
 **Repo:** local git, branch `master`. Commits:
 
 | Commit | What |
@@ -33,10 +35,10 @@ commit, then runtime-verify against a real GGUF and tag 0.2.0 on approval.
 | *(previous)* | docs: Impulse design-language research + egui restyle plan (`UI_IMPULSE.md`); gitignore `/ref/` |
 | `0be8840` | feat: bundle OFL fonts + Impulse theme tokens (restyle phase 1) |
 | `e50dbde` | feat: Impulse restyle — sidebar layout, status strip, restyled tabs (phases 2–7), release 0.2.0 |
-| *(pending)* | fix: correct egui 0.38 API usage in restyle (see Build findings) |
+| *(this commit)* | fix: correct egui 0.38 API usage in restyle — all 5 Build-findings fixes applied |
 
-(The pending fix commit's hash is omitted because the Handoff is committed
-together with the change it describes; see `git log --oneline -5`.)
+(The fix commit's hash is omitted because the Handoff is committed together
+with the change it describes; see `git log --oneline -3`.)
 
 **Version:** **0.2.0** (Impulse restyle) — bumped + changelogged, **untagged**.
 `v0.1.0` was tagged 2026-12-18. Do **not** tag `v0.2.0` until the user approves
@@ -59,6 +61,12 @@ of its own. Five root causes, each verified against the 0.38.1 source / docs.rs:
 | 4 | `Align2::CENTER_LEFT` doesn't exist | `src/app.rs:470,477` | egui names `Align2` horizontal-then-vertical | Use `Align2::LEFT_CENTER` |
 | 5 | `paint_pulse` passes a `Rect` where `Pos2` is expected; reads `.x`/`.y` off a `Rect` | `src/app.rs:1009–1029` | `Ui::cursor()` returns a `Rect` in 0.38; the code treats it as a `Pos2` | `let origin = ui.cursor().min;` (a `Pos2`); then `from_min_size(origin, …)` and `origin.x`/`origin.y` work unchanged |
 
+**Status: all five fixes applied 2026-12-20** (`src/theme.rs` + `src/app.rs`):
+20 const-token conversions, the `egui::style::WidgetVisuals` import, 9 integer
+`Margin::same` args, 2× `Align2::LEFT_CENTER`, `ui.cursor().min` in
+`paint_pulse`. Stragglers grepped clean. Not compiled here (no-build rule) —
+the user's sandbox rebuild is the first real check.
+
 **Verification method here:** static review + docs.rs / ecolor 0.38.1 source (no
 builds, per AGENTS.md). After editing, grep `src/` for stragglers
 (`from_rgba_unmultiplied(`, `Margin::same(`, `CENTER_LEFT`, `ui.cursor()`) —
@@ -78,7 +86,7 @@ rustc may have suppressed downstream errors behind the first ones.
 | sysinfo 0.40 GPUs | `Gpus::new()` returns `Result`; degrade gracefully instead of failing the sampler |
 | Engine versioning | **Version-agnostic** (2026-12-18): never gate on or judge the engine version; display what `rust.exe --version` reports. Parsers keep 1.8.5-verified formats; the dashboard's unparsed-line warning is the re-verification signal. Do not re-add a pinned target. |
 | UI restyle | Target look = **Impulse "hud" preset** (user-supplied reference, 2026-12-20): dark tactical HUD, lime `#c6ff3d` accent, uppercase tracked Chakra Petch + JetBrains Mono, hairline borders, zero radius, no glow/blur. Full brief + phased plan in `UI_IMPULSE.md`; layout direction A (sidebar + top bar + bottom status strip) recommended. **Reference code is GPL-3.0 — reimplement the look, never copy code/assets; fonts are OFL (bundle official copies).** Open decisions: accent, font bundling, scope (UI_IMPULSE.md §5) |
-| UI restyle decisions | **Confirmed by user 2026-12-20:** (1) layout = **sidebar + top bar + bottom status strip** (direction A); (2) accent = **lime `#c6ff3d`**; (3) **bundle OFL Chakra Petch + JetBrains Mono** (done — `assets/fonts/`, a subset of the gitignored `fonts/` downloads). Implementation landed as **0.2.0** (untagged) 2026-12-20 but **does not compile** (38 errors — see **Build findings**); fixes pending, then runtime verification. |
+| UI restyle decisions | **Confirmed by user 2026-12-20:** (1) layout = **sidebar + top bar + bottom status strip** (direction A); (2) accent = **lime `#c6ff3d`**; (3) **bundle OFL Chakra Petch + JetBrains Mono** (done — `assets/fonts/`, a subset of the gitignored `fonts/` downloads). Implementation landed as **0.2.0** (untagged) 2026-12-20; its 38 build errors (see **Build findings**) have the five verified fixes **applied** 2026-12-20 — awaiting the user's rebuild, then runtime verification. |
 | Reference project | `ref/impulse/` is gitignored (`/ref/`): kept on disk for research, never committed (GPL-3.0) |
 
 ## What exists
@@ -117,10 +125,11 @@ rustc may have suppressed downstream errors behind the first ones.
 1. **Build NOT verified for 0.2.0; runtime never.** The 0.1.0 release build
    compiled clean (confirming `Panel`/`CentralPanel::show(&mut Ui, …)`,
    `Gpus::new()` Result, `Gpu::usage()`, `Painter::line/hline/text`,
-   `CollapsingHeader::default_open`, `AppCreator`'s `Ok(Box::new(..))`), but the
-   **0.2.0 restyle does not compile** — 38 errors from API mismatches (see
-   **Build findings** above). Even after the fixes, *behavior* is unverified:
-   the app has never been run against a real engine.
+   `CollapsingHeader::default_open`, `AppCreator`'s `Ok(Box::new(..))`). The
+   0.2.0 restyle's 38 API errors (see **Build findings**) have their fixes
+   **applied but are not compiled here** (no-build rule) — the user's rebuild
+   is the first real check. Even once it builds, *behavior* is unverified: the
+   app has never been run against a real engine.
 2. **Log regexes** target formats verified in 1.8.5; unverified against a
    live run (no GGUF model available here). Dashboard warns when tok/s lines
    don't parse — that warning is the signal to re-verify formats for newer
@@ -129,10 +138,11 @@ rustc may have suppressed downstream errors behind the first ones.
    against a live `serve` instance.
 4. `--mtp` bare flag (no value) not expressible yet; number or empty only.
 5. `--pretty` needs a real TTY — GUI runs default timestamped-log mode.
-6. **Restyle not runtime-verified — and not yet compiling.** Phases 1–7 were
-   compile-checked by inspection only (no builds here), which **missed the 38
-   API errors** in **Build findings**; the bundled fonts, `theme::apply` and the
-   new shell/tabs have never been run. Watch for: missing-glyph fallbacks
+6. **Restyle not runtime-verified; fixes not yet compiled anywhere.** Phases
+   1–7 were compile-checked by inspection only (no builds here), which
+   **missed the 38 API errors** in **Build findings**; those are now fixed on
+   paper but the bundled fonts, `theme::apply` and the new shell/tabs have
+   still never been run. Watch for: missing-glyph fallbacks
    (geometric shapes ■ ▶ ▸ may fall back to a built-in font), `WidgetVisuals`
    state coverage, and whether the accent-filled Start button shows a hover wash
    (an explicit `.fill()` may override the hovered visual — needs `Frame::begin`
@@ -145,9 +155,8 @@ rustc may have suppressed downstream errors behind the first ones.
 
 ## Next steps (in order)
 
-1. **Apply the five Build-findings fixes** to `src/theme.rs` + `src/app.rs`,
-   re-verify by inspection (grep for stragglers), commit as `fix:`, and update
-   this Handoff in the same commit. Do **not** tag.
+1. ~~Apply the five Build-findings fixes~~ — **done 2026-12-20** (this commit;
+   stragglers grepped clean). Do **not** tag yet.
 2. **User rebuilds** in their sandbox; confirm 0 errors.
 3. **Runtime-verify the restyle** against a real GGUF: fonts/glyphs render,
    theme surfaces + hairlines look right, top bar / sidebar / status strip lay

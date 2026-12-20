@@ -38,6 +38,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follo
 - Tab navigation moved from the horizontal tab bar to the sidebar; tab state and
   all engine / telemetry logic are unchanged.
 
+### Fixed
+- Build fix for the restyle (38 compile errors in the user's sandbox build;
+  egui/eframe 0.38 itself is fine). Five API mismatches, each verified against
+  egui/ecolor 0.38.1:
+  - const color tokens use `Color32::from_rgba_unmultiplied_const` — the
+    non-const constructor cannot be used in `const` initializers (20 tokens).
+  - `WidgetVisuals` is imported from `egui::style`; it is not re-exported at
+    the `egui` root.
+  - `Margin::same` takes an `i8`: all 9 call sites pass integer literals.
+  - `Align2::CENTER_LEFT` → `Align2::LEFT_CENTER` (egui names it
+    horizontal-then-vertical) — sidebar nav number/label anchors.
+  - `paint_pulse` takes the top bar's content origin as `ui.cursor().min` (a
+    `Pos2`) instead of treating the `Rect` returned by `ui.cursor()` as a
+    position.
+
 ## [0.1.0] - 2026-12-18
 
 ### Added

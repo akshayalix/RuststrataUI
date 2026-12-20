@@ -12,9 +12,8 @@
 
 #![allow(dead_code)]
 
-use egui::{
-    Color32, CornerRadius, FontFamily, FontId, Margin, RichText, Stroke, TextStyle, WidgetVisuals,
-};
+use egui::{Color32, CornerRadius, FontFamily, FontId, Margin, RichText, Stroke, TextStyle};
+use egui::style::WidgetVisuals;
 
 use crate::fonts;
 
@@ -31,52 +30,52 @@ pub mod color {
     pub const PANEL_FILL: Color32 = Color32::from_rgb(0x09, 0x0a, 0x09);
     pub const POP_FILL: Color32 = Color32::from_rgb(0x0b, 0x0b, 0x0a);
     /// Recessed areas (terminals, code blocks).
-    pub const SUNKEN: Color32 = Color32::from_rgba_unmultiplied(0x00, 0x00, 0x00, 0x50);
+    pub const SUNKEN: Color32 = Color32::from_rgba_unmultiplied_const(0x00, 0x00, 0x00, 0x50);
     /// Modal backdrop (~75% black).
-    pub const SCRIM: Color32 = Color32::from_rgba_unmultiplied(0x07, 0x07, 0x06, 0xbf);
+    pub const SCRIM: Color32 = Color32::from_rgba_unmultiplied_const(0x07, 0x07, 0x06, 0xbf);
 
     /// Text ramp (four strengths).
     pub const TEXT_1: Color32 = Color32::from_rgb(0xe8, 0xe9, 0xec);
-    pub const TEXT_2: Color32 = Color32::from_rgba_unmultiplied(0xff, 0xff, 0xff, 0xa5);
-    pub const TEXT_3: Color32 = Color32::from_rgba_unmultiplied(0xff, 0xff, 0xff, 0x73);
-    pub const TEXT_4: Color32 = Color32::from_rgba_unmultiplied(0xff, 0xff, 0xff, 0x45);
+    pub const TEXT_2: Color32 = Color32::from_rgba_unmultiplied_const(0xff, 0xff, 0xff, 0xa5);
+    pub const TEXT_3: Color32 = Color32::from_rgba_unmultiplied_const(0xff, 0xff, 0xff, 0x73);
+    pub const TEXT_4: Color32 = Color32::from_rgba_unmultiplied_const(0xff, 0xff, 0xff, 0x45);
 
     /// Hairline strokes and interaction washes.
-    pub const STROKE_1: Color32 = Color32::from_rgba_unmultiplied(0xff, 0xff, 0xff, 0x12);
-    pub const STROKE_2: Color32 = Color32::from_rgba_unmultiplied(0xff, 0xff, 0xff, 0x22);
-    pub const STROKE_3: Color32 = Color32::from_rgba_unmultiplied(0xff, 0xff, 0xff, 0x32);
-    pub const HOVER: Color32 = Color32::from_rgba_unmultiplied(0xff, 0xff, 0xff, 0x10);
-    pub const SELECTED: Color32 = Color32::from_rgba_unmultiplied(0xff, 0xff, 0xff, 0x17);
+    pub const STROKE_1: Color32 = Color32::from_rgba_unmultiplied_const(0xff, 0xff, 0xff, 0x12);
+    pub const STROKE_2: Color32 = Color32::from_rgba_unmultiplied_const(0xff, 0xff, 0xff, 0x22);
+    pub const STROKE_3: Color32 = Color32::from_rgba_unmultiplied_const(0xff, 0xff, 0xff, 0x32);
+    pub const HOVER: Color32 = Color32::from_rgba_unmultiplied_const(0xff, 0xff, 0xff, 0x10);
+    pub const SELECTED: Color32 = Color32::from_rgba_unmultiplied_const(0xff, 0xff, 0xff, 0x17);
 
     /// Semantic tones (§1.1): base fill / hover fill / soft tinted fill /
     /// tinted edge. `ink` (tone-colored text on dark) equals `base` for every
     /// tone, so it is not repeated here.
     pub const ACCENT: Color32 = Color32::from_rgb(0xc6, 0xff, 0x3d);
     pub const ACCENT_HOVER: Color32 = Color32::from_rgb(0xcd, 0xff, 0x65);
-    pub const ACCENT_SOFT: Color32 = Color32::from_rgba_unmultiplied(0xc6, 0xff, 0x3d, 0x2e);
-    pub const ACCENT_EDGE: Color32 = Color32::from_rgba_unmultiplied(0xc6, 0xff, 0x3d, 0x5c);
+    pub const ACCENT_SOFT: Color32 = Color32::from_rgba_unmultiplied_const(0xc6, 0xff, 0x3d, 0x2e);
+    pub const ACCENT_EDGE: Color32 = Color32::from_rgba_unmultiplied_const(0xc6, 0xff, 0x3d, 0x5c);
     /// Lime fills always carry black text.
     pub const ACCENT_FG: Color32 = Color32::from_rgb(0x00, 0x00, 0x00);
 
     pub const SUCCESS: Color32 = Color32::from_rgb(0x4a, 0xc7, 0x77);
     pub const SUCCESS_HOVER: Color32 = Color32::from_rgb(0x59, 0xd4, 0x83);
-    pub const SUCCESS_SOFT: Color32 = Color32::from_rgba_unmultiplied(0x4a, 0xc7, 0x77, 0x25);
-    pub const SUCCESS_EDGE: Color32 = Color32::from_rgba_unmultiplied(0x4a, 0xc7, 0x77, 0x5c);
+    pub const SUCCESS_SOFT: Color32 = Color32::from_rgba_unmultiplied_const(0x4a, 0xc7, 0x77, 0x25);
+    pub const SUCCESS_EDGE: Color32 = Color32::from_rgba_unmultiplied_const(0x4a, 0xc7, 0x77, 0x5c);
 
     pub const WARNING: Color32 = Color32::from_rgb(0xff, 0xb3, 0x34);
     pub const WARNING_HOVER: Color32 = Color32::from_rgb(0xff, 0xc6, 0x73);
-    pub const WARNING_SOFT: Color32 = Color32::from_rgba_unmultiplied(0xff, 0xb3, 0x34, 0x20);
-    pub const WARNING_EDGE: Color32 = Color32::from_rgba_unmultiplied(0xff, 0xb3, 0x34, 0x5c);
+    pub const WARNING_SOFT: Color32 = Color32::from_rgba_unmultiplied_const(0xff, 0xb3, 0x34, 0x20);
+    pub const WARNING_EDGE: Color32 = Color32::from_rgba_unmultiplied_const(0xff, 0xb3, 0x34, 0x5c);
 
     pub const DANGER: Color32 = Color32::from_rgb(0xfc, 0x58, 0x55);
     pub const DANGER_HOVER: Color32 = Color32::from_rgb(0xff, 0x71, 0x6b);
-    pub const DANGER_SOFT: Color32 = Color32::from_rgba_unmultiplied(0xfc, 0x58, 0x55, 0x25);
-    pub const DANGER_EDGE: Color32 = Color32::from_rgba_unmultiplied(0xfc, 0x58, 0x55, 0x5c);
+    pub const DANGER_SOFT: Color32 = Color32::from_rgba_unmultiplied_const(0xfc, 0x58, 0x55, 0x25);
+    pub const DANGER_EDGE: Color32 = Color32::from_rgba_unmultiplied_const(0xfc, 0x58, 0x55, 0x5c);
 
     pub const INFO: Color32 = Color32::from_rgb(0x38, 0xb8, 0xf6);
     pub const INFO_HOVER: Color32 = Color32::from_rgb(0x54, 0xc4, 0xff);
-    pub const INFO_SOFT: Color32 = Color32::from_rgba_unmultiplied(0x38, 0xb8, 0xf6, 0x25);
-    pub const INFO_EDGE: Color32 = Color32::from_rgba_unmultiplied(0x38, 0xb8, 0xf6, 0x5c);
+    pub const INFO_SOFT: Color32 = Color32::from_rgba_unmultiplied_const(0x38, 0xb8, 0xf6, 0x25);
+    pub const INFO_EDGE: Color32 = Color32::from_rgba_unmultiplied_const(0x38, 0xb8, 0xf6, 0x5c);
 
     /// Chart series 1-8 (§1.1).
     pub const CHART: [Color32; 8] = [
@@ -414,8 +413,8 @@ pub fn apply(ctx: &egui::Context) {
 
         // --- §1.3 spacing on the 4px grid ------------------------------------
         style.spacing.item_spacing = egui::vec2(8.0, 8.0);
-        style.spacing.window_margin = Margin::same(16.0);
-        style.spacing.menu_margin = Margin::same(8.0);
+        style.spacing.window_margin = Margin::same(16);
+        style.spacing.menu_margin = Margin::same(8);
         style.spacing.button_padding = egui::vec2(12.0, 6.0);
     });
 }
