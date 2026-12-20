@@ -1,17 +1,17 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-20 — 0.2.0 now **builds
-> clean** (0 errors/warnings), but the first launch **panicked**
-> (`TextStyle::Name("heading")` not found — theme raced the first pass). Fixed
-> by installing the theme in the app creator; awaiting rebuild + run, then tag
-> `v0.2.0` on approval.
+> commit** (see `AGENTS.md`). Last updated: 2026-12-20 — 0.2.0 **builds clean
+> and runs correctly** (user-confirmed): the first-launch panic is fixed by
+> installing the theme in the app creator (`1130552`). Remaining: optional
+> deeper runtime checks against a real GGUF, then tag `v0.2.0` on user
+> approval.
 
 ## Current state
 
-**Phase:** Impulse restyle implemented; **builds clean; first-launch panic
-fixed (theme installs in the app creator); awaiting rebuild + run.** Phases
-1–7 landed as **0.2.0** (untagged): OFL Chakra Petch +
+**Phase:** Impulse restyle **live** — 0.2.0 builds clean and runs correctly
+(user-confirmed 2026-12-20). Phases 1–7 landed as **0.2.0** (untagged): OFL
+Chakra Petch +
 JetBrains Mono fonts (`assets/fonts/`), theme layer (`src/fonts.rs` +
 `src/theme.rs`), and the Impulse shell in `src/app.rs` (52px top bar, 220px
 sidebar nav, 30px status strip, four restyled tabs) over the unchanged
@@ -24,9 +24,10 @@ but the first launch **panicked**: `Failed to find Name("heading") in
 Style::text_styles`, with only the pristine egui defaults listed. Root cause +
 fix under **Runtime findings** below. egui/eframe 0.38 is the correct,
 intended stack; "Impulse" is a design language (`UI_IMPULSE.md`) applied
-through egui's theme layer, not a separate library. **Next:** the user
-rebuilds and runs (confirm the Impulse shell renders), then runtime-verifies
-against a real GGUF and tags 0.2.0 on approval.
+through egui's theme layer, not a separate library. The user then rebuilt and ran: **the Impulse shell renders and works
+correctly** (user-confirmed 2026-12-20). **Next:** optional deeper runtime
+checks against a real GGUF (fonts/glyphs, Start/Stop, four tabs, layout at
+min/default sizes), then tag 0.2.0 on user approval.
 **Repo:** local git, branch `master`. Commits:
 
 | Commit | What |
@@ -43,7 +44,8 @@ against a real GGUF and tags 0.2.0 on approval.
 | `e50dbde` | feat: Impulse restyle — sidebar layout, status strip, restyled tabs (phases 2–7), release 0.2.0 |
 | `e2283f6` | fix: correct egui 0.38 API usage in restyle — all 5 Build-findings fixes applied |
 | `844b383` | fix: clone `FontFamily` at both `prop` use sites (E0382, masked by the first 38 errors) |
-| *(this commit)* | fix: install Impulse theme in the app creator (first-launch panic: `TextStyle::Name` not found) |
+| `1130552` | fix: install Impulse theme in the app creator (first-launch panic: `TextStyle::Name` not found) |
+| *(this commit)* | docs: record the first successful 0.2.0 build + run |
 
 (The fix commit's hash is omitted because the Handoff is committed together
 with the change it describes; see `git log --oneline -3`.)
@@ -159,11 +161,11 @@ exactly who resolves the role style and when.
 
 ## Known risks / unverified
 
-1. **0.2.0 builds clean but has never rendered.** The user's second rebuild is
-   0 errors / 0 warnings; the first launch panicked (`TextStyle::Name` not
-   found — see **Runtime findings**), fixed by installing the theme in the app
-   creator. The Impulse shell has still never been seen running, and
-   *behavior* is unverified: the app has never been run against a real engine.
+1. **0.2.0 runs, but only at smoke-test depth.** The user confirmed the build
+   (0 errors / 0 warnings) and that the app works normally — the Impulse shell
+   renders. Not yet verified: behavior against a real engine (log formats,
+   chat stdin, serve startup, `/metrics` + `/v1/vram` schemas) and a visual
+   pass (fonts/glyphs, hairlines, hover wash, layout at min / default sizes).
 2. **Log regexes** target formats verified in 1.8.5; unverified against a
    live run (no GGUF model available here). Dashboard warns when tok/s lines
    don't parse — that warning is the signal to re-verify formats for newer
@@ -172,12 +174,12 @@ exactly who resolves the role style and when.
    against a live `serve` instance.
 4. `--mtp` bare flag (no value) not expressible yet; number or empty only.
 5. `--pretty` needs a real TTY — GUI runs default timestamped-log mode.
-6. **Restyle still not runtime-verified.** The first launch attempt panicked
-   before drawing anything (see **Runtime findings**); that fix is applied but
-   unconfirmed. Phases 1–7 were compile-checked by inspection only (no builds
-   here), which **missed the 38 API errors** in **Build findings**; the
-   bundled fonts, `theme::apply` and the new shell/tabs have still never
-   rendered. Watch for on the first real run: missing-glyph fallbacks
+6. **Restyle verified only at smoke-test depth.** The user confirmed the app
+   builds (0/0) and runs correctly — the shell renders. Phases 1–7 were
+   compile-checked by inspection only (no builds here), which **missed the 38
+   API errors** in **Build findings**; the bundled fonts, `theme::apply` and
+   the new shell/tabs have now had one successful run but no dedicated visual
+   pass. Watch for in a deeper pass: missing-glyph fallbacks
    (geometric shapes ■ ▶ ▸ may fall back to a built-in font), `WidgetVisuals`
    state coverage, and whether the accent-filled Start button shows a hover wash
    (an explicit `.fill()` may override the hovered visual — needs `Frame::begin`
@@ -191,11 +193,10 @@ exactly who resolves the role style and when.
 ## Next steps (in order)
 
 1. ~~Apply the five Build-findings fixes~~ — **done** (`e2283f6`, `844b383`).
-   ~~Fix the first-launch panic~~ — **done** (theme installs in the app
-   creator; this commit). Do **not** tag yet.
-2. **User rebuilds and runs**; confirm the Impulse shell renders (top bar /
-   sidebar / status strip / Run tab). If it panics again, rerun with
-   `RUST_BACKTRACE=1` and share the stack.
+   ~~Fix the first-launch panic~~ — **done** (`1130552`). Do **not** tag yet.
+2. ~~User rebuilds and runs; confirm the Impulse shell renders~~ —
+   **done, user-confirmed 2026-12-20**: builds clean (0 errors / 0 warnings)
+   and works normally.
 3. **Runtime-verify the restyle** against a real GGUF: fonts/glyphs render,
    theme surfaces + hairlines look right, top bar / sidebar / status strip lay
    out at the 940×620 min and 1280×860 default, Start/Stop + command selector
