@@ -273,7 +273,7 @@ pub fn apply(ctx: &egui::Context) {
         style
             .text_styles
             .insert(TextStyle::Heading, FontId::new(20.0, chakra_bold.clone()));
-        style.text_styles.insert(TextStyle::Body, FontId::new(14.0, prop));
+        style.text_styles.insert(TextStyle::Body, FontId::new(14.0, prop.clone()));
         style
             .text_styles
             .insert(TextStyle::Monospace, FontId::new(12.5, mono.clone()));
@@ -282,7 +282,7 @@ pub fn apply(ctx: &egui::Context) {
             .insert(TextStyle::Button, FontId::new(12.5, chakra_bold.clone()));
         style
             .text_styles
-            .insert(TextStyle::Small, FontId::new(11.0, prop));
+            .insert(TextStyle::Small, FontId::new(11.0, prop.clone()));
 
         // §1.2 role scale.
         style.text_styles.insert(

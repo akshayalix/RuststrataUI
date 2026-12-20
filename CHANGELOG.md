@@ -52,6 +52,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follo
   - `paint_pulse` takes the top bar's content origin as `ui.cursor().min` (a
     `Pos2`) instead of treating the `Rect` returned by `ui.cursor()` as a
     position.
+  - `FontFamily` is not `Copy`: `prop` is cloned at both text-style insert
+    sites (E0382 — a borrow-check error the first rebuild could not reach
+    while the name-resolution errors stood).
 
 ## [0.1.0] - 2026-12-18
 

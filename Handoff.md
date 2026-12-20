@@ -1,25 +1,28 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-20 — the five verified
-> fixes for the 0.2.0 build's 38 compile errors are **applied** (see Build
-> findings). Awaiting the user's sandbox rebuild, then runtime verification,
-> then tag `v0.2.0` on approval.
+> commit** (see `AGENTS.md`). Last updated: 2026-12-20 — the user's first
+> rebuild of 0.2.0 **cleared all 38 recorded errors** and surfaced one masked
+> borrow-check error (`FontFamily` move, E0382), now **fixed**; awaiting the
+> next rebuild, then runtime verification, then tag `v0.2.0` on approval.
 
 ## Current state
 
-**Phase:** Impulse restyle implemented; **build fixes applied, awaiting the
-user's rebuild.** Phases 1–7 landed as **0.2.0** (untagged): OFL Chakra Petch +
+**Phase:** Impulse restyle implemented; **all recorded build errors fixed;
+awaiting the user's next rebuild.** Phases 1–7 landed as **0.2.0** (untagged): OFL Chakra Petch +
 JetBrains Mono fonts (`assets/fonts/`), theme layer (`src/fonts.rs` +
 `src/theme.rs`), and the Impulse shell in `src/app.rs` (52px top bar, 220px
 sidebar nav, 30px status strip, four restyled tabs) over the unchanged
 engine/telemetry logic. The user's build of 0.2.0 failed with 38 compile
 errors — all API mismatches introduced in the restyle (see **Build findings**
-below); the five verified fixes are now **applied** (this commit) and
-straggler-grepped clean, but not compiled here (no-build rule). egui/eframe
-0.38 is the correct, intended stack; "Impulse" is a design language
-(`UI_IMPULSE.md`) applied through egui's theme layer, not a separate library.
-**Next:** the user rebuilds in their sandbox (confirm 0 errors), then
+below). The five verified fixes landed in `e2283f6`; the user's first rebuild
+**cleared all 38** and surfaced **one masked borrow-check error** — `prop`
+(`FontFamily`, not `Copy`) was moved into the `TextStyle::Body` insert, then
+reused at `TextStyle::Small` (rustc cannot reach borrow-check while
+name-resolution errors stand). Fixed by cloning at both use sites (this
+commit). egui/eframe 0.38 is the correct, intended stack; "Impulse" is a
+design language (`UI_IMPULSE.md`) applied through egui's theme layer, not a
+separate library. **Next:** the user rebuilds again (confirm 0 errors), then
 runtime-verify against a real GGUF and tag 0.2.0 on approval.
 **Repo:** local git, branch `master`. Commits:
 
@@ -35,7 +38,8 @@ runtime-verify against a real GGUF and tag 0.2.0 on approval.
 | *(previous)* | docs: Impulse design-language research + egui restyle plan (`UI_IMPULSE.md`); gitignore `/ref/` |
 | `0be8840` | feat: bundle OFL fonts + Impulse theme tokens (restyle phase 1) |
 | `e50dbde` | feat: Impulse restyle — sidebar layout, status strip, restyled tabs (phases 2–7), release 0.2.0 |
-| *(this commit)* | fix: correct egui 0.38 API usage in restyle — all 5 Build-findings fixes applied |
+| `e2283f6` | fix: correct egui 0.38 API usage in restyle — all 5 Build-findings fixes applied |
+| *(this commit)* | fix: clone `FontFamily` at both `prop` use sites (E0382, masked by the first 38 errors) |
 
 (The fix commit's hash is omitted because the Handoff is committed together
 with the change it describes; see `git log --oneline -3`.)
@@ -64,8 +68,12 @@ of its own. Five root causes, each verified against the 0.38.1 source / docs.rs:
 **Status: all five fixes applied 2026-12-20** (`src/theme.rs` + `src/app.rs`):
 20 const-token conversions, the `egui::style::WidgetVisuals` import, 9 integer
 `Margin::same` args, 2× `Align2::LEFT_CENTER`, `ui.cursor().min` in
-`paint_pulse`. Stragglers grepped clean. Not compiled here (no-build rule) —
-the user's sandbox rebuild is the first real check.
+`paint_pulse`. Stragglers grepped clean. The user's first rebuild (on
+`e2283f6`) **cleared all 38** and surfaced a **6th error** borrow-check could
+not reach while name resolution failed: `prop` (`FontFamily`, not `Copy`)
+moved at the `TextStyle::Body` insert (theme.rs:276), reused at
+`TextStyle::Small` (theme.rs:285) → E0382. Fixed by `prop.clone()` at both
+use sites (this commit). Awaiting the next rebuild.
 
 **Verification method here:** static review + docs.rs / ecolor 0.38.1 source (no
 builds, per AGENTS.md). After editing, grep `src/` for stragglers
@@ -127,9 +135,10 @@ rustc may have suppressed downstream errors behind the first ones.
    `Gpus::new()` Result, `Gpu::usage()`, `Painter::line/hline/text`,
    `CollapsingHeader::default_open`, `AppCreator`'s `Ok(Box::new(..))`). The
    0.2.0 restyle's 38 API errors (see **Build findings**) have their fixes
-   **applied but are not compiled here** (no-build rule) — the user's rebuild
-   is the first real check. Even once it builds, *behavior* is unverified: the
-   app has never been run against a real engine.
+   applied; the user's first rebuild cleared the 38 and exposed one masked
+   borrow-check error (`FontFamily` move, E0382), also fixed — the next
+   rebuild is the first real all-clear check. Even once it builds,
+   *behavior* is unverified: the app has never been run against a real engine.
 2. **Log regexes** target formats verified in 1.8.5; unverified against a
    live run (no GGUF model available here). Dashboard warns when tok/s lines
    don't parse — that warning is the signal to re-verify formats for newer
@@ -155,9 +164,11 @@ rustc may have suppressed downstream errors behind the first ones.
 
 ## Next steps (in order)
 
-1. ~~Apply the five Build-findings fixes~~ — **done 2026-12-20** (this commit;
-   stragglers grepped clean). Do **not** tag yet.
-2. **User rebuilds** in their sandbox; confirm 0 errors.
+1. ~~Apply the five Build-findings fixes~~ — **done** (`e2283f6`; stragglers
+   grepped clean). The first rebuild cleared the 38 and exposed one masked
+   borrow-check error (`FontFamily` move, E0382), **fixed** in the follow-up
+   commit. Do **not** tag yet.
+2. **User rebuilds** in their sandbox again; confirm 0 errors.
 3. **Runtime-verify the restyle** against a real GGUF: fonts/glyphs render,
    theme surfaces + hairlines look right, top bar / sidebar / status strip lay
    out at the 940×620 min and 1280×860 default, Start/Stop + command selector
