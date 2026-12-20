@@ -5,6 +5,12 @@
 //! borders, zero corner radius, no glow/blur/animation. [`apply`] installs the
 //! fonts, the §1.2 text-role scale, surfaces and 4px-grid spacing; call it once
 //! at startup (the app does so on its first frame).
+//!
+//! The color palette and role scale are the complete §1.1/§1.2 design system;
+//! a few tokens and roles are reserved for upcoming controls (badges, callouts,
+//! modals, multi-series charts, hero stats), hence the module-wide allowance.
+
+#![allow(dead_code)]
 
 use egui::{
     Color32, CornerRadius, FontFamily, FontId, Margin, RichText, Stroke, TextStyle, WidgetVisuals,

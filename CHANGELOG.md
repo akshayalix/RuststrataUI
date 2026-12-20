@@ -3,26 +3,40 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-20
 
 ### Added
+- **Impulse "hud" restyle** of the whole GUI (`UI_IMPULSE.md`): dark tactical
+  HUD, one lime `#c6ff3d` accent, uppercase tracked Chakra Petch display type,
+  JetBrains Mono values, hairline borders, zero corner radius, no glow/blur.
+- New shell layout replacing the old tab bar — a 52px **top bar** (brand mark +
+  wordmark, command selector, primary Start / outline Stop), a 220px **sidebar**
+  of numbered nav rows (accent marker on the active row), and a 30px **bottom
+  status strip** (state dot + word, pid / tok·s⁻¹ / VRAM / engine version, app
+  version).
 - Bundled the official OFL **Chakra Petch** + **JetBrains Mono** fonts
   (`assets/fonts/`, with licenses + a provenance README; the full upstream
-  downloads stay in the gitignored `fonts/` folder) and added the Impulse theme
+  downloads stay in the gitignored `fonts/` folder) plus the Impulse theme
   layer: `src/fonts.rs` (family registration, weight-specific named families)
-  and `src/theme.rs` (UI_IMPULSE.md §1.1 color tokens, §1.2 text-role scale,
-  `apply()` for surfaces / hairlines / zero radius / 4px-grid spacing). The
-  theme is installed once on the first frame. The sidebar / status-strip layout
-  restyle that consumes it lands next, as 0.2.0.
-- `UI_IMPULSE.md`: design brief for the planned restyle, researched from the
-  `ref/impulse/` reference project (GPL-3.0, GPUI-based) — its full token
-  system ("hud" preset: near-black surfaces, lime `#c6ff3d` accent, uppercase
-  tracked Chakra Petch + JetBrains Mono values, hairline borders, zero radius,
-  no glow/blur), component recipes, the egui 0.38 mechanisms to implement them
-  with, and a phased restyle plan (sidebar layout, status strip, per-tab
-  restyle). Not implemented yet; open decisions listed in §5 of that file.
-- `ref/` added to `.gitignore`: the reference project is kept on disk for
-  research but never committed (GPL-3.0 code must not enter this MIT repo).
+  and `src/theme.rs` (§1.1 color tokens, §1.2 text-role scale, `apply()` for
+  surfaces / hairlines / zero radius / 4px-grid spacing), installed once on the
+  first frame.
+- Restyled tab bodies — **Run** (tracked group headers, mono flag labels,
+  recessed command-preview frame), **Terminal** (recessed mono log frame,
+  accent-tinted stream colors, `/`-prompt chat input), **Dashboard** (hairline
+  stat cards, accent sparkline), **Settings** (framed Engine / Presets sections,
+  outline buttons).
+- `UI_IMPULSE.md`: design brief researched from the `ref/impulse/` reference
+  project (GPL-3.0, GPUI-based) — token system, component recipes, egui 0.38
+  mechanisms, phased plan.
+- `ref/` added to `.gitignore`: the reference project stays on disk for research
+  but is never committed (GPL-3.0 code must not enter this MIT repo).
+
+### Changed
+- Dashboard stat cards now sit in a responsive 3-column grid (was a single row
+  that could overflow) and RAM / VRAM readings are unified to MiB.
+- Tab navigation moved from the horizontal tab bar to the sidebar; tab state and
+  all engine / telemetry logic are unchanged.
 
 ## [0.1.0] - 2026-12-18
 

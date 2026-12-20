@@ -1,5 +1,6 @@
-//! Main application: window layout, tabs (Run / Terminal / Dashboard /
-//! Settings), engine lifecycle, and event polling.
+//! Main application: Impulse-shell layout (top bar / sidebar / status strip),
+//! engine lifecycle, event polling, and the four restyled tab bodies.
+//! Design language: `UI_IMPULSE.md` + `src/theme.rs`.
 
 use std::{
     collections::BTreeMap,
@@ -15,10 +16,15 @@ use crate::{
     settings::{Settings, resolve_engine_path},
     sysstats::{self, SysSample},
     telemetry::{self, SpeedTracker},
-    theme,
+    theme::{self, color},
 };
 
 const MAX_LOG_LINES: usize = 4000;
+
+/// Impulse shell metrics (UI_IMPULSE.md §1.5): header 52, status bar 30.
+const TOP_BAR_HEIGHT: f32 = 52.0;
+const STATUS_BAR_HEIGHT: f32 = 30.0;
+const SIDEBAR_WIDTH: f32 = 220.0;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LogKind {
@@ -31,6 +37,14 @@ struct LogLine {
     kind: LogKind,
     text: String,
 }
+
+/// Sidebar navigation: zero-padded mono number + tracked label (§4).
+const NAV: [(&str, &str); 4] = [
+    ("01", "RUN"),
+    ("02", "TERMINAL"),
+    ("03", "DASHBOARD"),
+    ("04", "SETTINGS"),
+];
 
 pub struct App {
     settings: Settings,
@@ -286,84 +300,261 @@ impl eframe::App for App {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        // --- top bar ---------------------------------------------------------
-        egui::Panel::top("top_bar").show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.strong(format!(
-                    "RuststrataUI v{}",
-                    env!("CARGO_PKG_VERSION")
-                ));
-                ui.separator();
-                ui.label("Command:");
-                egui::ComboBox::from_label("command")
-                    .selected_text(self.command.clone())
-                    .show_ui(ui, |ui| {
-                        for c in cli_spec::COMMANDS {
-                            if ui
-                                .selectable_value(&mut self.command, c.to_string(), *c)
-                                .clicked()
-                            {
-                                self.settings.last_command = self.command.clone();
-                                let _ = self.settings.save();
-                            }
-                        }
-                    });
-                ui.separator();
-                let running = self.run.is_some();
-                if ui
-                    .add_enabled(!running, egui::Button::new("▶ Start"))
-                    .clicked()
-                {
-                    self.start_engine();
-                }
-                if ui
-                    .add_enabled(running, egui::Button::new("■ Stop"))
-                    .clicked()
-                {
-                    self.stop_engine();
-                }
-                ui.separator();
-                ui.label(&self.status);
-            });
-        });
+        // Impulse shell (UI_IMPULSE.md §4): top bar → status strip → sidebar →
+        // content. Panel order matters — first added is outermost, CentralPanel
+        // last. Hairlines come from each panel's inner-edge separator line.
+        egui::Panel::top("top_bar")
+            .exact_size(TOP_BAR_HEIGHT)
+            .resizable(false)
+            .show_separator_line(true)
+            .frame(
+                egui::Frame::NONE
+                    .fill(color::PANEL_FILL)
+                    .corner_radius(egui::CornerRadius::ZERO)
+                    .inner_margin(egui::Margin::same(7.0)),
+            )
+            .show(ui, |ui| self.render_top_bar(ui));
 
-        // --- central panel ----------------------------------------------------
-        egui::CentralPanel::default().show(ui, |ui| {
-            ui.horizontal(|ui| {
-                let tabs = ["Run", "Terminal", "Dashboard", "Settings"];
-                let mut new_tab = None;
-                for (i, name) in tabs.iter().enumerate() {
-                    if ui.selectable_label(self.tab == i, *name).clicked() {
-                        new_tab = Some(i);
-                    }
-                }
-                if let Some(i) = new_tab {
-                    self.tab = i;
-                }
-                ui.with_layout(
-                    egui::Layout::right_to_left(egui::Align::Center),
-                    |ui| {
-                        if let Some(r) = &self.run {
-                            ui.label(
-                                egui::RichText::new(format!("● running, pid {}", r.pid))
-                                    .color(egui::Color32::LIGHT_GREEN),
-                            );
-                        }
-                    },
-                );
-            });
-            ui.separator();
-            match self.tab {
+        egui::Panel::bottom("status_bar")
+            .exact_size(STATUS_BAR_HEIGHT)
+            .resizable(false)
+            .show_separator_line(true)
+            .frame(
+                egui::Frame::NONE
+                    .fill(color::PANEL_FILL)
+                    .corner_radius(egui::CornerRadius::ZERO)
+                    .inner_margin(egui::Margin::same(0.0)),
+            )
+            .show(ui, |ui| self.render_status_bar(ui));
+
+        egui::Panel::left("sidebar")
+            .exact_size(SIDEBAR_WIDTH)
+            .resizable(false)
+            .show_separator_line(true)
+            .frame(
+                egui::Frame::NONE
+                    .fill(color::PANEL_FILL)
+                    .corner_radius(egui::CornerRadius::ZERO)
+                    .inner_margin(egui::Margin::same(0.0)),
+            )
+            .show(ui, |ui| self.render_sidebar(ui));
+
+        egui::CentralPanel::default()
+            .frame(
+                egui::Frame::NONE
+                    .fill(color::STAGE_BASE)
+                    .corner_radius(egui::CornerRadius::ZERO)
+                    .inner_margin(egui::Margin::same(16.0)),
+            )
+            .show(ui, |ui| match self.tab {
                 0 => self.render_run_tab(ui),
                 1 => self.render_terminal_tab(ui),
                 2 => self.render_dashboard(ui),
                 _ => self.render_settings_tab(ui),
+            });
+    }
+}
+
+// --- shell renderers ----------------------------------------------------------
+
+impl App {
+    fn render_top_bar(&mut self, ui: &mut egui::Ui) {
+        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+            // brand mark + wordmark + version
+            square_dot(ui, 10.0, color::ACCENT);
+            ui.label(theme::heading("RuststrataUI"));
+            ui.label(
+                theme::meta(format!("v{}", env!("CARGO_PKG_VERSION")))
+                    .color(color::TEXT_4),
+            );
+            ui.add_space(16.0);
+
+            // command selector
+            egui::ComboBox::from_label("command")
+                .selected_text(self.command.clone())
+                .show_ui(ui, |ui| {
+                    for c in cli_spec::COMMANDS {
+                        if ui
+                            .selectable_value(&mut self.command, c.to_string(), *c)
+                            .clicked()
+                        {
+                            self.settings.last_command = self.command.clone();
+                            let _ = self.settings.save();
+                        }
+                    }
+                });
+
+            // primary Start / outline Stop, right-aligned
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let running = self.run.is_some();
+                if ui
+                    .add_enabled(
+                        running,
+                        egui::Button::new(
+                            egui::RichText::new("■ STOP").color(color::TEXT_2),
+                        )
+                        .frame(true)
+                        .stroke(egui::Stroke::new(1.0, color::STROKE_2))
+                        .corner_radius(egui::CornerRadius::ZERO)
+                        .min_size(egui::vec2(92.0, 34.0)),
+                    )
+                    .clicked()
+                {
+                    self.stop_engine();
+                }
+                if ui
+                    .add_enabled(
+                        !running,
+                        egui::Button::new(
+                            egui::RichText::new("▶ START").color(color::ACCENT_FG),
+                        )
+                        .fill(color::ACCENT)
+                        .stroke(egui::Stroke::NONE)
+                        .corner_radius(egui::CornerRadius::ZERO)
+                        .min_size(egui::vec2(110.0, 34.0)),
+                    )
+                    .clicked()
+                {
+                    self.start_engine();
+                }
+            });
+        });
+
+        // brand pulse along the bar's bottom edge (§2)
+        paint_pulse(ui);
+    }
+
+    fn render_sidebar(&mut self, ui: &mut egui::Ui) {
+        ui.vertical(|ui| {
+            ui.add_space(10.0);
+            ui.horizontal(|ui| {
+                ui.add_space(14.0);
+                ui.label(theme::eyebrow("Navigation"));
+            });
+            ui.add_space(6.0);
+            for (i, &(num, label)) in NAV.iter().enumerate() {
+                self.nav_row(ui, i, num, label);
             }
+        });
+    }
+
+    /// One full-bleed sidebar row: hover/selected wash, 3px accent marker on
+    /// the active row, zero-padded mono number + bold label, hairline below.
+    fn nav_row(&mut self, ui: &mut egui::Ui, index: usize, num: &str, label: &str) {
+        let selected = self.tab == index;
+        let (rect, response) = ui.allocate_exact_size(
+            egui::vec2(ui.available_width(), 38.0),
+            egui::Sense::click(),
+        );
+        let painter = ui.painter();
+
+        let fill = if selected {
+            color::SELECTED
+        } else if response.hovered() {
+            color::HOVER
+        } else {
+            egui::Color32::TRANSPARENT
+        };
+        if fill != egui::Color32::TRANSPARENT {
+            painter.rect_filled(rect, egui::CornerRadius::ZERO, fill);
+        }
+        if selected {
+            painter.rect_filled(
+                egui::Rect::from_min_size(rect.left_top(), egui::vec2(3.0, rect.height())),
+                egui::CornerRadius::ZERO,
+                color::ACCENT,
+            );
+        }
+        painter.text(
+            egui::pos2(rect.left() + 18.0, rect.center().y),
+            egui::Align2::CENTER_LEFT,
+            num,
+            theme::mono(11.0),
+            color::TEXT_4,
+        );
+        painter.text(
+            egui::pos2(rect.left() + 46.0, rect.center().y),
+            egui::Align2::CENTER_LEFT,
+            label,
+            theme::ui_bold(12.5),
+            if selected { color::TEXT_1 } else { color::TEXT_2 },
+        );
+        painter.hline(
+            rect.x_range(),
+            rect.bottom(),
+            egui::Stroke::new(1.0, color::STROKE_1),
+        );
+
+        if response.clicked() {
+            self.tab = index;
+        }
+    }
+
+    fn render_status_bar(&mut self, ui: &mut egui::Ui) {
+        // state: 7px square dot + word (§1.4/§1.5); never color alone.
+        let stopping = self.status.starts_with("stopping");
+        let errored = !self.run.is_some()
+            && (self.status.contains("failed")
+                || self.status.contains("not found")
+                || self.status.contains("error"));
+        let stopped =
+            !self.run.is_some() && (self.status == "stopped" || self.status.starts_with("exited"));
+        let (dot, word) = if self.run.is_some() {
+            if stopping {
+                (color::WARNING, "STOPPING")
+            } else {
+                (color::ACCENT, "RUNNING")
+            }
+        } else if errored {
+            (color::DANGER, "ERROR")
+        } else if stopped {
+            (color::TEXT_3, "STOPPED")
+        } else {
+            (color::TEXT_4, "IDLE")
+        };
+
+        // metrics: pid / tok/s / VRAM / engine version while running, else the
+        // latest status line.
+        let mut items: Vec<String> = Vec::new();
+        if let Some(r) = &self.run {
+            items.push(format!("pid {}", r.pid));
+            if let Some(v) = self.tracker.latest().and_then(|s| s.decode) {
+                items.push(format!("{v:.1} tok/s"));
+            }
+            if let Some(gpu) = self.sys_sample.as_ref().and_then(|s| s.gpus.first()) {
+                if let (Some(u), Some(t)) = (gpu.used_mib, gpu.total_mib) {
+                    items.push(format!("vram {u}/{t} MiB"));
+                }
+            }
+            if let Some(v) = &self.engine_version {
+                if !v.starts_with("error") {
+                    items.push(v.clone());
+                }
+            }
+        } else if self.status != "idle" {
+            items.push(self.status.clone());
+        }
+
+        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+            square_dot(ui, 7.0, dot);
+            ui.label(theme::meta(word).color(dot));
+            if !items.is_empty() {
+                ui.label(theme::meta(items.join(" · ")));
+            }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.label(
+                    theme::meta(format!(
+                        "ruststrataui v{}",
+                        env!("CARGO_PKG_VERSION")
+                    ))
+                    .color(color::TEXT_4),
+                );
+            });
         });
     }
 }
 
-// --- tab renderers -----------------------------------------------------------
+// --- tab renderers -------------------------------------------------------------
 
 impl App {
     fn render_run_tab(&mut self, ui: &mut egui::Ui) {
@@ -385,12 +576,12 @@ impl App {
                     continue;
                 }
                 let open = *section == "Model" || *section == "Hardware";
-                egui::CollapsingHeader::new(*section)
+                egui::CollapsingHeader::new(theme::group(*section))
                     .default_open(open)
                     .show(ui, |ui| {
                         egui::Grid::new(*section)
                             .num_columns(2)
-                            .spacing([12.0, 6.0])
+                            .spacing([12.0, 8.0])
                             .show(ui, |ui| {
                                 for spec in section_specs {
                                     self.render_arg(ui, spec);
@@ -399,21 +590,18 @@ impl App {
                             });
                     });
             }
-            ui.add_space(8.0);
-            ui.separator();
-            ui.strong("Command preview");
-            ui.label(
-                egui::RichText::new(preview.join(" "))
-                    .monospace()
-                    .weak(),
-            );
+            ui.add_space(12.0);
+            ui.label(theme::group("Command preview"));
+            ui.add_space(4.0);
+            recessed_frame(ui, |ui| {
+                ui.label(theme::code(preview.join(" ")));
+            });
         });
     }
 
     fn render_arg(&mut self, ui: &mut egui::Ui, spec: &ArgSpec) {
         let long = spec.long;
-        ui.label(egui::RichText::new(format!("--{long}")).monospace())
-            .on_hover_text(spec.help);
+        ui.label(theme::code(format!("--{long}"))).on_hover_text(spec.help);
 
         let current = self
             .values
@@ -530,34 +718,38 @@ impl App {
     }
 
     fn render_terminal_tab(&mut self, ui: &mut egui::Ui) {
+        // toolbar
         ui.horizontal(|ui| {
             ui.checkbox(&mut self.autoscroll, "autoscroll");
             if ui.button("Clear").clicked() {
                 self.logs.clear();
             }
-            ui.label(format!("{} lines", self.logs.len()));
+            ui.label(theme::meta(format!("{} lines", self.logs.len())));
         });
-        ui.separator();
+        ui.add_space(6.0);
 
+        // log area: recessed mono frame
         let follow = self.autoscroll;
-        egui::ScrollArea::vertical()
-            .stick_to_bottom(follow)
-            .show(ui, |ui| {
-                for line in &self.logs {
-                    let color = match line.kind {
-                        LogKind::Out => egui::Color32::GRAY,
-                        LogKind::Err => egui::Color32::from_rgb(230, 150, 80),
-                        LogKind::Sys => egui::Color32::from_rgb(120, 170, 230),
-                    };
-                    ui.label(egui::RichText::new(&line.text).monospace().color(color));
-                }
-            });
+        recessed_frame(ui, |ui| {
+            egui::ScrollArea::vertical()
+                .stick_to_bottom(follow)
+                .show(ui, |ui| {
+                    for line in &self.logs {
+                        let tint = match line.kind {
+                            LogKind::Out => color::TEXT_2,
+                            LogKind::Err => color::DANGER,
+                            LogKind::Sys => color::INFO,
+                        };
+                        ui.label(theme::code(line.text.as_str()).color(tint));
+                    }
+                });
+        });
 
         // Interactive stdin for `chat`.
         if self.command == "chat" && self.run.is_some() {
-            ui.separator();
+            ui.add_space(8.0);
             ui.horizontal(|ui| {
-                ui.label("chat ▸");
+                ui.label(theme::code("/").color(color::ACCENT));
                 let resp = ui.add(
                     egui::TextEdit::singleline(&mut self.stdin_text)
                         .hint_text("type a message, Enter or Send to submit"),
@@ -596,214 +788,301 @@ impl App {
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| "engine default".to_string());
 
-        ui.horizontal(|ui| {
-            stat_card(
-                ui,
-                "Decode",
-                latest
-                    .as_ref()
-                    .and_then(|s| s.decode)
-                    .map(|v| format!("{v:.1} tok/s"))
-                    .unwrap_or_else(|| "—".to_string()),
-            );
-            stat_card(
-                ui,
-                "Prefill",
-                latest
-                    .as_ref()
-                    .and_then(|s| s.prefill)
-                    .map(|v| format!("{v:.0} tok/s"))
-                    .unwrap_or_else(|| "—".to_string()),
-            );
-            stat_card(
-                ui,
-                "CPU",
-                sys.as_ref()
-                    .map(|s| format!("{:.0} %", s.cpu_pct))
-                    .unwrap_or_else(|| "—".to_string()),
-            );
-            stat_card(
-                ui,
-                "System RAM",
-                sys.as_ref()
-                    .map(|s| format!("{} / {} MiB", s.ram_used_mib, s.ram_total_mib))
-                    .unwrap_or_else(|| "—".to_string()),
-            );
-            if let Some(gpu) = sys.as_ref().and_then(|s| s.gpus.first()) {
-                let v = match (gpu.used_mib, gpu.total_mib) {
-                    (Some(u), Some(t)) => format!("{u} / {t} MiB"),
-                    _ => "n/a".to_string(),
-                };
-                stat_card(ui, &format!("VRAM · {}", gpu.name), v);
-            }
-            stat_card(ui, "Context", ctx_val);
-        });
-
-        // Engine-reported hints scraped from its logs.
-        let mut hints = Vec::new();
-        if let Some(m) = self.tracker.vram_free_mib {
-            hints.push(format!("{m} MB VRAM free"));
-        }
-        if let Some(m) = self.tracker.ram_reserved_mib {
-            hints.push(format!("{m} MB RAM reserved"));
-        }
-        if !hints.is_empty() {
-            ui.label(
-                egui::RichText::new(format!("engine reported: {}", hints.join(" · ")))
-                    .weak()
-                    .small(),
-            );
-        }
-        if self.tracker.unparsed_suspicious > 0 {
-            ui.label(
-                egui::RichText::new(format!(
-                    "note: {} tok/s lines did not match the known parsers — the \
-                     engine's log format may have changed; the raw log below is unaffected",
-                    self.tracker.unparsed_suspicious
-                ))
-                .weak()
-                .small()
-                .color(egui::Color32::YELLOW),
-            );
-        }
-
-        // Sparkline of recent decode speeds.
-        ui.add_space(6.0);
-        ui.strong("Decode tok/s (recent)");
-        let history: Vec<f32> = self.tracker.history(240).filter_map(|s| s.decode).collect();
-        let (rect, _) = ui.allocate_exact_size(
-            egui::vec2(ui.available_width(), 140.0),
-            egui::Sense::hover(),
-        );
-        let painter = ui.painter();
-        painter.hline(
-            rect.x_range(),
-            rect.bottom(),
-            egui::Stroke::new(1.0, egui::Color32::DARK_GRAY),
-        );
-        if history.len() >= 2 {
-            let max = history.iter().cloned().fold(0.0f32, f32::max).max(1.0);
-            let n = history.len();
-            let pts: Vec<egui::Pos2> = history
-                .iter()
-                .enumerate()
-                .map(|(i, v)| {
-                    let x = rect.left() + (i as f32 / (n - 1) as f32) * rect.width();
-                    let y = rect.bottom() - 4.0 - (v / max) * (rect.height() - 8.0);
-                    egui::pos2(x, y)
-                })
-                .collect();
-            painter.line(
-                pts,
-                egui::Stroke::new(2.0, egui::Color32::from_rgb(130, 220, 130)),
-            );
-            ui.label(
-                egui::RichText::new(format!("peak {:.1} tok/s", max)).weak().small(),
-            );
-        } else {
-            painter.text(
-                rect.center(),
-                egui::Align2::CENTER_CENTER,
-                "no speed data yet — start a run",
-                egui::FontId::default(),
-                egui::Color32::GRAY,
-            );
-        }
-
-        // Structured serve metrics (raw until the schema is confirmed).
-        if self.command == "serve" {
-            ui.add_space(6.0);
-            for (title, body) in [
-                ("/metrics", self.serve_metrics.as_ref()),
-                ("/v1/vram", self.serve_vram.as_ref()),
-            ] {
-                ui.strong(format!("serve {title} (raw)"));
-                let text = body
-                    .cloned()
-                    .unwrap_or_else(|| "(no data yet — start serve)".to_string());
-                egui::Frame::group(ui.style()).show(ui, |ui| {
-                    ui.set_max_height(150.0);
-                    egui::ScrollArea::vertical().show(ui, |ui| {
-                        ui.label(egui::RichText::new(text).monospace().small());
-                    });
+        egui::ScrollArea::vertical().show(ui, |ui| {
+            // stat cards (hairline frames, eyebrow label + mono figure)
+            egui::Grid::new("stats")
+                .num_columns(3)
+                .spacing([10.0, 10.0])
+                .show(ui, |ui| {
+                    stat_card(
+                        ui,
+                        "Decode",
+                        latest
+                            .as_ref()
+                            .and_then(|s| s.decode)
+                            .map(|v| format!("{v:.1} tok/s"))
+                            .unwrap_or_else(|| "—".to_string()),
+                    );
+                    stat_card(
+                        ui,
+                        "Prefill",
+                        latest
+                            .as_ref()
+                            .and_then(|s| s.prefill)
+                            .map(|v| format!("{v:.0} tok/s"))
+                            .unwrap_or_else(|| "—".to_string()),
+                    );
+                    stat_card(
+                        ui,
+                        "CPU",
+                        sys.as_ref()
+                            .map(|s| format!("{:.0} %", s.cpu_pct))
+                            .unwrap_or_else(|| "—".to_string()),
+                    );
+                    ui.end_row();
+                    stat_card(
+                        ui,
+                        "System RAM",
+                        sys.as_ref()
+                            .map(|s| format!("{} / {} MiB", s.ram_used_mib, s.ram_total_mib))
+                            .unwrap_or_else(|| "—".to_string()),
+                    );
+                    if let Some(gpu) = sys.as_ref().and_then(|s| s.gpus.first()) {
+                        let v = match (gpu.used_mib, gpu.total_mib) {
+                            (Some(u), Some(t)) => format!("{u} / {t} MiB"),
+                            _ => "n/a".to_string(),
+                        };
+                        stat_card(ui, &format!("VRAM · {}", gpu.name), v);
+                    }
+                    stat_card(ui, "Context", ctx_val);
+                    ui.end_row();
                 });
+
+            // Engine-reported hints scraped from its logs.
+            let mut hints = Vec::new();
+            if let Some(m) = self.tracker.vram_free_mib {
+                hints.push(format!("{m} MB VRAM free"));
             }
-        }
+            if let Some(m) = self.tracker.ram_reserved_mib {
+                hints.push(format!("{m} MB RAM reserved"));
+            }
+            if !hints.is_empty() {
+                ui.add_space(10.0);
+                ui.label(theme::hint(format!("engine reported: {}", hints.join(" · "))));
+            }
+            if self.tracker.unparsed_suspicious > 0 {
+                ui.label(
+                    theme::hint(format!(
+                        "note: {} tok/s lines did not match the known parsers — the \
+                         engine's log format may have changed; the raw log below is unaffected",
+                        self.tracker.unparsed_suspicious
+                    ))
+                    .color(color::WARNING),
+                );
+            }
+
+            // Sparkline of recent decode speeds, in accent.
+            ui.add_space(12.0);
+            ui.label(theme::group("Decode tok/s (recent)"));
+            ui.add_space(4.0);
+            let history: Vec<f32> = self.tracker.history(240).filter_map(|s| s.decode).collect();
+            let (rect, _) = ui.allocate_exact_size(
+                egui::vec2(ui.available_width(), 140.0),
+                egui::Sense::hover(),
+            );
+            let painter = ui.painter();
+            painter.hline(
+                rect.x_range(),
+                rect.bottom(),
+                egui::Stroke::new(1.0, color::STROKE_1),
+            );
+            if history.len() >= 2 {
+                let max = history.iter().cloned().fold(0.0f32, f32::max).max(1.0);
+                let n = history.len();
+                let pts: Vec<egui::Pos2> = history
+                    .iter()
+                    .enumerate()
+                    .map(|(i, v)| {
+                        let x = rect.left() + (i as f32 / (n - 1) as f32) * rect.width();
+                        let y = rect.bottom() - 4.0 - (v / max) * (rect.height() - 8.0);
+                        egui::pos2(x, y)
+                    })
+                    .collect();
+                painter.line(pts, egui::Stroke::new(2.0, color::ACCENT));
+                ui.label(theme::hint(format!("peak {:.1} tok/s", max)));
+            } else {
+                painter.text(
+                    rect.center(),
+                    egui::Align2::CENTER_CENTER,
+                    "no speed data yet — start a run",
+                    theme::mono(12.0),
+                    color::TEXT_4,
+                );
+            }
+
+            // Structured serve metrics (raw until the schema is confirmed).
+            if self.command == "serve" {
+                for (title, body) in [
+                    ("/metrics", self.serve_metrics.as_ref()),
+                    ("/v1/vram", self.serve_vram.as_ref()),
+                ] {
+                    ui.add_space(12.0);
+                    ui.label(theme::group(format!("serve {title} (raw)")));
+                    ui.add_space(4.0);
+                    let text = body
+                        .cloned()
+                        .unwrap_or_else(|| "(no data yet — start serve)".to_string());
+                    recessed_frame(ui, |ui| {
+                        ui.set_max_height(150.0);
+                        egui::ScrollArea::vertical().show(ui, |ui| {
+                            ui.label(theme::code(text));
+                        });
+                    });
+                }
+            }
+        });
     }
 
     fn render_settings_tab(&mut self, ui: &mut egui::Ui) {
-        ui.strong("Engine (rust.exe)");
-        ui.horizontal(|ui| {
-            ui.label("Path:");
-            if ui
-                .add(
-                    egui::TextEdit::singleline(&mut self.settings.engine_path)
-                        .hint_text("empty = rust.exe next to this app"),
-                )
-                .changed()
-            {
-                let _ = self.settings.save();
-            }
-            if ui.button("Browse…").clicked() {
-                let mut dlg = rfd::FileDialog::new().add_filter("rust.exe", &["exe"]);
-                let cur = std::path::Path::new(self.settings.engine_path.trim());
-                if let Some(parent) = cur.parent() {
-                    if parent.is_dir() {
-                        dlg = dlg.set_directory(parent);
+        egui::ScrollArea::vertical().show(ui, |ui| {
+            // Engine section (framed)
+            framed_section(ui, "Engine (rust.exe)", |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(theme::label("Path"));
+                    if ui
+                        .add(
+                            egui::TextEdit::singleline(&mut self.settings.engine_path)
+                                .hint_text("empty = rust.exe next to this app"),
+                        )
+                        .changed()
+                    {
+                        let _ = self.settings.save();
                     }
-                }
-                if let Some(p) = dlg.pick_file() {
-                    self.settings.engine_path = p.to_string_lossy().to_string();
-                    let _ = self.settings.save();
-                }
-            }
-        });
-        ui.horizontal(|ui| {
-            if ui.button("Check version").clicked() {
-                self.check_engine_version();
-            }
-            if let Some(v) = &self.engine_version {
-                ui.label(format!("Engine version: {v}"));
-            }
-        });
+                    if outline_button(ui, "Browse…").clicked() {
+                        let mut dlg = rfd::FileDialog::new().add_filter("rust.exe", &["exe"]);
+                        let cur = std::path::Path::new(self.settings.engine_path.trim());
+                        if let Some(parent) = cur.parent() {
+                            if parent.is_dir() {
+                                dlg = dlg.set_directory(parent);
+                            }
+                        }
+                        if let Some(p) = dlg.pick_file() {
+                            self.settings.engine_path = p.to_string_lossy().to_string();
+                            let _ = self.settings.save();
+                        }
+                    }
+                });
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    if outline_button(ui, "Check version").clicked() {
+                        self.check_engine_version();
+                    }
+                    if let Some(v) = &self.engine_version {
+                        ui.label(theme::meta(format!("engine version: {v}")));
+                    }
+                });
+            });
 
-        ui.separator();
-        ui.strong("Presets");
-        ui.horizontal(|ui| {
-            if ui.button("Save preset…").clicked() {
-                self.save_preset();
-            }
-            if ui.button("Load preset…").clicked() {
-                self.load_preset();
-            }
-        });
-        ui.label(
-            egui::RichText::new(
-                "Presets use the engine's own `name = value` format and can be passed \
-                 to rust.exe with --preset.",
-            )
-            .weak()
-            .small(),
-        );
+            ui.add_space(12.0);
 
-        ui.separator();
-        ui.label(
-            egui::RichText::new(format!(
-                "Settings file: {}",
-                Settings::dir().join("settings.json").display()
-            ))
-            .weak()
-            .small(),
-        );
+            // Presets section (framed)
+            framed_section(ui, "Presets", |ui| {
+                ui.horizontal(|ui| {
+                    if outline_button(ui, "Save preset…").clicked() {
+                        self.save_preset();
+                    }
+                    if outline_button(ui, "Load preset…").clicked() {
+                        self.load_preset();
+                    }
+                });
+                ui.add_space(6.0);
+                ui.label(
+                    theme::hint(
+                        "Presets use the engine's own `name = value` format and can be passed \
+                         to rust.exe with --preset.",
+                    ),
+                );
+            });
+
+            ui.add_space(12.0);
+            ui.label(
+                theme::hint(format!(
+                    "Settings file: {}",
+                    Settings::dir().join("settings.json").display()
+                )),
+            );
+        });
     }
 }
 
-fn stat_card(ui: &mut egui::Ui, title: &str, value: String) {
-    egui::Frame::group(ui.style()).show(ui, |ui| {
-        ui.vertical(|ui| {
-            ui.label(egui::RichText::new(title).weak().small());
-            ui.strong(value);
+// --- rendering helpers ----------------------------------------------------------
+
+/// A filled square (the HUD's dot/marker primitive — zero radius, no glyph).
+fn square_dot(ui: &mut egui::Ui, size: f32, fill: egui::Color32) {
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(size, size), egui::Sense::hover());
+    ui.painter()
+        .rect_filled(rect, egui::CornerRadius::ZERO, fill);
+}
+
+/// Brand pulse: a faint accent baseline with a small ECG beat, painted along
+/// the top bar's bottom edge (§2).
+fn paint_pulse(ui: &egui::Ui) {
+    let painter = ui.painter();
+    let origin = ui.cursor();
+    let width = ui.available_width();
+    // Mirror the sparkline's proven `rect.x_range()` / `rect.bottom()` pattern.
+    let rect = egui::Rect::from_min_size(origin, egui::vec2(width, 0.0));
+    painter.hline(
+        rect.x_range(),
+        rect.bottom(),
+        egui::Stroke::new(1.0, color::ACCENT_EDGE),
+    );
+    let scale = 2.0;
+    let bx = origin.x + width * 0.25;
+    let pts = vec![
+        egui::pos2(bx, origin.y),
+        egui::pos2(bx + 2.6 * scale, origin.y - 4.0 * scale),
+        egui::pos2(bx + 5.4 * scale, origin.y + 4.4 * scale),
+        egui::pos2(bx + 7.4 * scale, origin.y),
+    ];
+    painter.line(pts, egui::Stroke::new(1.5, color::ACCENT));
+}
+
+/// Recessed (sunken) hairline frame for terminals, code and the command
+/// preview.
+fn recessed_frame(ui: &mut egui::Ui, add_contents: impl FnOnce(&mut egui::Ui)) {
+    egui::Frame::NONE
+        .fill(color::SUNKEN)
+        .stroke(egui::Stroke::new(1.0, color::STROKE_1))
+        .corner_radius(egui::CornerRadius::ZERO)
+        .inner_margin(egui::Margin::same(10.0))
+        .show(ui, add_contents);
+}
+
+/// Framed settings section: panel-fill box with a hairline border and a
+/// tracked group title.
+fn framed_section(
+    ui: &mut egui::Ui,
+    title: &str,
+    add_contents: impl FnOnce(&mut egui::Ui),
+) {
+    egui::Frame::NONE
+        .fill(color::PANEL_FILL)
+        .stroke(egui::Stroke::new(1.0, color::STROKE_1))
+        .corner_radius(egui::CornerRadius::ZERO)
+        .inner_margin(egui::Margin::same(12.0))
+        .show(ui, |ui| {
+            ui.label(theme::group(title));
+            ui.add_space(8.0);
+            add_contents(ui);
         });
-    });
-    ui.separator();
+}
+
+/// Outline (secondary) button: transparent fill, hairline-2 border.
+fn outline_button(ui: &mut egui::Ui, text: &str) -> egui::Response {
+    ui.add(
+        egui::Button::new(egui::RichText::new(text).color(color::TEXT_2))
+            .frame(true)
+            .stroke(egui::Stroke::new(1.0, color::STROKE_2))
+            .corner_radius(egui::CornerRadius::ZERO),
+    )
+}
+
+/// One dashboard stat card: hairline frame, eyebrow label + mono figure value.
+fn stat_card(ui: &mut egui::Ui, title: &str, value: String) {
+    egui::Frame::NONE
+        .fill(color::PANEL_FILL)
+        .stroke(egui::Stroke::new(1.0, color::STROKE_1))
+        .corner_radius(egui::CornerRadius::ZERO)
+        .inner_margin(egui::Margin::same(12.0))
+        .show(ui, |ui| {
+            ui.vertical(|ui| {
+                ui.label(theme::eyebrow(title));
+                ui.label(
+                    egui::RichText::new(value)
+                        .font(theme::mono_bold(20.0))
+                        .color(color::TEXT_1),
+                );
+            });
+        });
 }
