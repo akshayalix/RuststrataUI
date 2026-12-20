@@ -5,6 +5,14 @@
 > from when we do the restyle (planned after `v0.1.0`, likely 0.2.x).
 > Stack stays **egui/eframe 0.38** unless a decision says otherwise.
 
+> **UPDATE 2026-12-20:** the user supplied a concrete reference design —
+> `ref/impulse/` (GPL-3.0 GPUI app). Its design language, tokens and an
+> egui-translation plan are now in **`UI_IMPULSE.md`**; work from that file.
+> It resolves the open question below: Impulse's own structure is
+> **sidebar + top bar + bottom status strip**, so direction **A** is the
+> concrete recommendation (pending user confirmation). Sections 1-2 here
+> (principles, egui capabilities) remain valid background.
+
 ## 1. Design principles worth applying
 
 General principles that map directly onto egui apps

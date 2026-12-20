@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follo
 
 ## [Unreleased]
 
+### Added
+- `UI_IMPULSE.md`: design brief for the planned restyle, researched from the
+  `ref/impulse/` reference project (GPL-3.0, GPUI-based) — its full token
+  system ("hud" preset: near-black surfaces, lime `#c6ff3d` accent, uppercase
+  tracked Chakra Petch + JetBrains Mono values, hairline borders, zero radius,
+  no glow/blur), component recipes, the egui 0.38 mechanisms to implement them
+  with, and a phased restyle plan (sidebar layout, status strip, per-tab
+  restyle). Not implemented yet; open decisions listed in §5 of that file.
+- `ref/` added to `.gitignore`: the reference project is kept on disk for
+  research but never committed (GPL-3.0 code must not enter this MIT repo).
+
 ## [0.1.0] - 2026-12-18
 
 ### Added

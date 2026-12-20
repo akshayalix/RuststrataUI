@@ -5,9 +5,12 @@
 
 ## Current state
 
-**Phase:** 🎉 **`v0.1.0` released** — user confirmed a clean release build
-(0 errors, 0 warnings) and correct Stop behaviour. First feature work
-afterwards: live GGUF verification, then the UI restyle (`UI_RESEARCH.md`).
+**Phase:** `v0.1.0` released. UI restyle research **done** — the user supplied
+a concrete reference design (`ref/impulse/`, GPL-3.0 GPUI app) and asked for
+its look to be implemented. The design language is extracted and an egui
+translation plan written in **`UI_IMPULSE.md`**; implementation awaits the
+user's answers to the open decisions (UI_IMPULSE.md §5): layout direction,
+accent, font bundling, scope. **No restyle code exists yet.**
 **Repo:** local git, branch `master`. Commits:
 
 | Commit | What |
@@ -18,7 +21,8 @@ afterwards: live GGUF verification, then the UI restyle (`UI_RESEARCH.md`).
 | `a075eab` | chore: `#[allow(dead_code)]` on reserved fields (silences 5 build warnings) |
 | `79d2946` | feat: version-agnostic engine targeting, silent Stop, UI research notes |
 | `9e73a45` | docs: fold changelog into the 0.1.0 release; tag `v0.1.0` |
-| *(this commit)* | chore: ignore `/build/` folder |
+| *(previous)* | chore: ignore `/build/` folder |
+| *(this commit)* | docs: Impulse design-language research + egui restyle plan (`UI_IMPULSE.md`); gitignore `/ref/` |
 
 (Hash omitted for the latest commit because the Handoff is committed together
 with the change it describes; see `git log --oneline -5`.)
@@ -39,7 +43,8 @@ with the change it describes; see `git log --oneline -5`.)
 | ureq 3 bodies | `Response::into_string()` is gone; read via `body_mut().read_to_string()` |
 | sysinfo 0.40 GPUs | `Gpus::new()` returns `Result`; degrade gracefully instead of failing the sampler |
 | Engine versioning | **Version-agnostic** (2026-12-18): never gate on or judge the engine version; display what `rust.exe --version` reports. Parsers keep 1.8.5-verified formats; the dashboard's unparsed-line warning is the re-verification signal. Do not re-add a pinned target. |
-| UI restyle | Planned after `v0.1.0` (likely 0.2.x); brief in `UI_RESEARCH.md` — decide sidebar-vs-top-tabs direction first |
+| UI restyle | Target look = **Impulse "hud" preset** (user-supplied reference, 2026-12-20): dark tactical HUD, lime `#c6ff3d` accent, uppercase tracked Chakra Petch + JetBrains Mono, hairline borders, zero radius, no glow/blur. Full brief + phased plan in `UI_IMPULSE.md`; layout direction A (sidebar + top bar + bottom status strip) recommended. **Reference code is GPL-3.0 — reimplement the look, never copy code/assets; fonts are OFL (bundle official copies).** Open decisions: accent, font bundling, scope (UI_IMPULSE.md §5) |
+| Reference project | `ref/impulse/` is gitignored (`/ref/`): kept on disk for research, never committed (GPL-3.0) |
 
 ## What exists
 
@@ -57,6 +62,10 @@ with the change it describes; see `git log --oneline -5`.)
   decode-speed sparkline; command preview; version check vs 1.8.5.
 - `src/settings.rs` — `%APPDATA%\ruststrata-ui\settings.json` persistence.
 - `UI_RESEARCH.md` — UI design research + restyle brief (not yet implemented).
+- `UI_IMPULSE.md` — **the active restyle brief**: Impulse token system,
+  component recipes, egui 0.38 mechanisms (verified against source), phased
+  plan, open decisions.
+- `ref/impulse/` — reference project on disk, gitignored, research-only.
 - `AGENTS.md` — workspace rules (commit + Handoff discipline, no-build rule).
 - `CHANGELOG.md`, `README.md` — docs.
 
@@ -79,11 +88,13 @@ with the change it describes; see `git log --oneline -5`.)
 
 ## Next steps (in order)
 
-1. Verify live behavior against a real GGUF: log formats, chat stdin,
+1. **Ask the user the UI_IMPULSE.md §5 decisions** (layout A vs B, accent,
+   font bundling, scope), then implement the restyle phase by phase per
+   `UI_IMPULSE.md` §4 (theme+fonts → layout → Run → Terminal → Dashboard →
+   Settings → polish), committing each phase; land as 0.2.0.
+2. Verify live behavior against a real GGUF: log formats, chat stdin,
    serve startup, `/metrics` + `/v1/vram` schemas → then upgrade dashboard
    from raw JSON to parsed fields.
-2. **UI restyle** per `UI_RESEARCH.md`: pick layout direction A (sidebar)
-   or B (polished top tabs) with the user, then implement the checklist.
 3. Extend spec to `generate` / `bench` if wanted.
 
 ## How to resume

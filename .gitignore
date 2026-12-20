@@ -17,3 +17,7 @@ desktop.ini
 
 # Local run data (logs, saved presets with machine-specific paths)
 /run-logs/
+
+# Reference projects kept on disk for design research only.
+# ref/impulse is GPL-3.0: its code must never be committed into this MIT repo.
+/ref/
