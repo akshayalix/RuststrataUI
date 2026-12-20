@@ -15,6 +15,7 @@ use crate::{
     settings::{Settings, resolve_engine_path},
     sysstats::{self, SysSample},
     telemetry::{self, SpeedTracker},
+    theme,
 };
 
 const MAX_LOG_LINES: usize = 4000;
@@ -49,6 +50,8 @@ pub struct App {
     tab: usize,
     status: String,
     engine_version: Option<String>,
+    /// The Impulse theme is installed once, on the first frame (§4 phase 1).
+    theme_applied: bool,
 }
 
 impl App {
@@ -81,6 +84,7 @@ impl App {
             tab: 0,
             status: "idle".to_string(),
             engine_version: None,
+            theme_applied: false,
         }
     }
 
@@ -271,8 +275,13 @@ impl App {
 }
 
 impl eframe::App for App {
-    /// Non-painting work: drain engine events, sampler and metrics channels.
+    /// Non-painting work: install the theme once, then drain engine events,
+    /// sampler and metrics channels.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        if !self.theme_applied {
+            theme::apply(ctx);
+            self.theme_applied = true;
+        }
         self.poll(ctx);
     }
 

@@ -1,16 +1,19 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-18, `v0.1.0` tagged.
+> commit** (see `AGENTS.md`). Last updated: 2026-12-20 — Impulse restyle
+> **phase 1 landed** (fonts + theme); layout restyle (phases 2–7) next.
 
 ## Current state
 
-**Phase:** `v0.1.0` released. UI restyle research **done** — the user supplied
-a concrete reference design (`ref/impulse/`, GPL-3.0 GPUI app) and asked for
-its look to be implemented. The design language is extracted and an egui
-translation plan written in **`UI_IMPULSE.md`**; implementation awaits the
-user's answers to the open decisions (UI_IMPULSE.md §5): layout direction,
-accent, font bundling, scope. **No restyle code exists yet.**
+**Phase:** `v0.1.0` released. Impulse restyle **in progress** — all four
+decisions confirmed (UI_IMPULSE.md §5) and the user gave the go-ahead.
+**Phase 1 done** (this commit): official OFL Chakra Petch + JetBrains Mono
+bundled in `assets/fonts/`, theme layer added (`src/fonts.rs` + `src/theme.rs`:
+§1.1 color tokens, §1.2 text-role scale, `apply()` for surfaces / hairlines /
+zero radius / 4px-grid spacing), installed once on the first frame via
+`App::logic`. **Phases 2–7 next**: sidebar + top bar + status-strip layout and
+the four restyled tab bodies, then release 0.2.0.
 **Repo:** local git, branch `master`. Commits:
 
 | Commit | What |
@@ -22,13 +25,15 @@ accent, font bundling, scope. **No restyle code exists yet.**
 | `79d2946` | feat: version-agnostic engine targeting, silent Stop, UI research notes |
 | `9e73a45` | docs: fold changelog into the 0.1.0 release; tag `v0.1.0` |
 | *(previous)* | chore: ignore `/build/` folder |
-| *(this commit)* | docs: Impulse design-language research + egui restyle plan (`UI_IMPULSE.md`); gitignore `/ref/` |
+| *(previous)* | docs: Impulse design-language research + egui restyle plan (`UI_IMPULSE.md`); gitignore `/ref/` |
+| *(this commit)* | feat: bundle OFL fonts + Impulse theme tokens (restyle phase 1) |
 
 (Hash omitted for the latest commit because the Handoff is committed together
 with the change it describes; see `git log --oneline -5`.)
 
-**Version:** **0.1.0 — tagged `v0.1.0`** (2026-12-18). Next version line:
-0.2.x (UI restyle + live-verification follow-ups).
+**Version:** **0.1.0 — tagged `v0.1.0`** (2026-12-18). **0.2.0 in progress**
+(Impulse restyle); bump + changelog it when phases 2–7 land. Do **not** tag
+until the user approves.
 
 ## Decisions made (user-approved)
 
@@ -44,7 +49,7 @@ with the change it describes; see `git log --oneline -5`.)
 | sysinfo 0.40 GPUs | `Gpus::new()` returns `Result`; degrade gracefully instead of failing the sampler |
 | Engine versioning | **Version-agnostic** (2026-12-18): never gate on or judge the engine version; display what `rust.exe --version` reports. Parsers keep 1.8.5-verified formats; the dashboard's unparsed-line warning is the re-verification signal. Do not re-add a pinned target. |
 | UI restyle | Target look = **Impulse "hud" preset** (user-supplied reference, 2026-12-20): dark tactical HUD, lime `#c6ff3d` accent, uppercase tracked Chakra Petch + JetBrains Mono, hairline borders, zero radius, no glow/blur. Full brief + phased plan in `UI_IMPULSE.md`; layout direction A (sidebar + top bar + bottom status strip) recommended. **Reference code is GPL-3.0 — reimplement the look, never copy code/assets; fonts are OFL (bundle official copies).** Open decisions: accent, font bundling, scope (UI_IMPULSE.md §5) |
-| UI restyle decisions | **Confirmed by user 2026-12-20:** (1) layout = **sidebar + top bar + bottom status strip** (direction A); (2) accent = **lime `#c6ff3d`**; (3) **bundle OFL Chakra Petch + JetBrains Mono**. Scope: **implementation deferred — start in a later session** ("wait, we will start implementations later"). Begin at UI_IMPULSE.md §4 phase 1. |
+| UI restyle decisions | **Confirmed by user 2026-12-20:** (1) layout = **sidebar + top bar + bottom status strip** (direction A); (2) accent = **lime `#c6ff3d`**; (3) **bundle OFL Chakra Petch + JetBrains Mono** (done — `assets/fonts/`, a subset of the gitignored `fonts/` downloads). Implementation **started 2026-12-20**: phase 1 (fonts + theme) landed; phases 2–7 (layout + tabs) next, landing as 0.2.0. |
 | Reference project | `ref/impulse/` is gitignored (`/ref/`): kept on disk for research, never committed (GPL-3.0) |
 
 ## What exists
@@ -60,7 +65,13 @@ with the change it describes; see `git log --oneline -5`.)
   polling (`/metrics`, `/v1/vram`, raw bodies).
 - `src/sysstats.rs` — 1 Hz sampler: CPU %, RAM, GPU VRAM via sysinfo `Gpus`.
 - `src/app.rs` — Run / Terminal / Dashboard / Settings tabs; stat cards;
-  decode-speed sparkline; command preview; version check vs 1.8.5.
+  decode-speed sparkline; command preview; engine-version display.
+- `src/fonts.rs` — bundled OFL font registration (Chakra Petch + JetBrains
+  Mono; weight-specific named families).
+- `src/theme.rs` — Impulse "hud" theme: §1.1 color tokens, §1.2 text-role
+  scale, `apply()` (fonts + text styles + surfaces / hairlines / zero radius +
+  4px-grid spacing).
+- `assets/fonts/` — bundled OFL font subset + licenses + provenance README.
 - `src/settings.rs` — `%APPDATA%\ruststrata-ui\settings.json` persistence.
 - `UI_RESEARCH.md` — UI design research + restyle brief (not yet implemented).
 - `UI_IMPULSE.md` — **the active restyle brief**: Impulse token system,
@@ -86,14 +97,19 @@ with the change it describes; see `git log --oneline -5`.)
    against a live `serve` instance.
 4. `--mtp` bare flag (no value) not expressible yet; number or empty only.
 5. `--pretty` needs a real TTY — GUI runs default timestamped-log mode.
+6. **Theme + fonts not runtime-verified.** Phase 1 is compile-checked by
+   inspection only (no builds here); the bundled fonts and `theme::apply` have
+   never been run. Watch for: missing-glyph fallbacks, `WidgetVisuals` state
+   coverage, and whether the accent-filled Start button shows a hover wash (an
+   explicit `.fill()` may override the hovered visual — needs `Frame::begin` if
+   so).
 
 ## Next steps (in order)
 
-1. **UI restyle** (decisions confirmed, see above; user will start it in a
-   later session): implement phase by phase per `UI_IMPULSE.md` §4
-   (theme+fonts → layout → Run → Terminal → Dashboard → Settings → polish),
-   committing each phase; land as 0.2.0. Download the official OFL font copies
-   first (Google Fonts / JetBrains releases — not from `ref/`).
+1. **Finish the Impulse restyle** (phases 2–7, `UI_IMPULSE.md` §4): sidebar +
+   top bar + status-strip layout, then the four restyled tab bodies (Run →
+   Terminal → Dashboard → Settings → polish); bump to **0.2.0** + changelog +
+   HANDOFF in the same commit. Phase 1 (fonts + theme) is done.
 2. Verify live behavior against a real GGUF: log formats, chat stdin,
    serve startup, `/metrics` + `/v1/vram` schemas → then upgrade dashboard
    from raw JSON to parsed fields.

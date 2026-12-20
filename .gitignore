@@ -21,3 +21,8 @@ desktop.ini
 # Reference projects kept on disk for design research only.
 # ref/impulse is GPL-3.0: its code must never be committed into this MIT repo.
 /ref/
+
+# Full upstream font downloads (several MB, most weights unused). Only the
+# bundled subset in assets/fonts/ is committed; re-copy from here after
+# updating a face.
+/fonts/

@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follo
 ## [Unreleased]
 
 ### Added
+- Bundled the official OFL **Chakra Petch** + **JetBrains Mono** fonts
+  (`assets/fonts/`, with licenses + a provenance README; the full upstream
+  downloads stay in the gitignored `fonts/` folder) and added the Impulse theme
+  layer: `src/fonts.rs` (family registration, weight-specific named families)
+  and `src/theme.rs` (UI_IMPULSE.md §1.1 color tokens, §1.2 text-role scale,
+  `apply()` for surfaces / hairlines / zero radius / 4px-grid spacing). The
+  theme is installed once on the first frame. The sidebar / status-strip layout
+  restyle that consumes it lands next, as 0.2.0.
 - `UI_IMPULSE.md`: design brief for the planned restyle, researched from the
   `ref/impulse/` reference project (GPL-3.0, GPUI-based) — its full token
   system ("hud" preset: near-black surfaces, lime `#c6ff3d` accent, uppercase

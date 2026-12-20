@@ -2,10 +2,12 @@
 
 mod app;
 mod cli_spec;
+mod fonts;
 mod runner;
 mod settings;
 mod sysstats;
 mod telemetry;
+mod theme;
 
 fn main() -> eframe::Result {
     let native_options = eframe::NativeOptions {
