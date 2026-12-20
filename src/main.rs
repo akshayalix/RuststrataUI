@@ -20,6 +20,15 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "RuststrataUI",
         native_options,
-        Box::new(|_cc| Ok(Box::new(app::App::new()))),
+        // Install the Impulse theme before the first frame. Applying it only
+        // in `App::logic` raced the first pass: egui resolves the role styles
+        // (`TextStyle::Name("heading")` on the top-bar wordmark) against the
+        // style in effect during `App::ui`, and the first launch panicked with
+        // only the pristine default text styles present. The first-frame apply
+        // in `App::logic` stays as a safety net.
+        Box::new(|cc| {
+            theme::apply(&cc.egui_ctx);
+            Ok(Box::new(app::App::new()))
+        }),
     )
 }

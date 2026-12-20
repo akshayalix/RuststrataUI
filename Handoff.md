@@ -1,29 +1,32 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-20 — the user's first
-> rebuild of 0.2.0 **cleared all 38 recorded errors** and surfaced one masked
-> borrow-check error (`FontFamily` move, E0382), now **fixed**; awaiting the
-> next rebuild, then runtime verification, then tag `v0.2.0` on approval.
+> commit** (see `AGENTS.md`). Last updated: 2026-12-20 — 0.2.0 now **builds
+> clean** (0 errors/warnings), but the first launch **panicked**
+> (`TextStyle::Name("heading")` not found — theme raced the first pass). Fixed
+> by installing the theme in the app creator; awaiting rebuild + run, then tag
+> `v0.2.0` on approval.
 
 ## Current state
 
-**Phase:** Impulse restyle implemented; **all recorded build errors fixed;
-awaiting the user's next rebuild.** Phases 1–7 landed as **0.2.0** (untagged): OFL Chakra Petch +
+**Phase:** Impulse restyle implemented; **builds clean; first-launch panic
+fixed (theme installs in the app creator); awaiting rebuild + run.** Phases
+1–7 landed as **0.2.0** (untagged): OFL Chakra Petch +
 JetBrains Mono fonts (`assets/fonts/`), theme layer (`src/fonts.rs` +
 `src/theme.rs`), and the Impulse shell in `src/app.rs` (52px top bar, 220px
 sidebar nav, 30px status strip, four restyled tabs) over the unchanged
 engine/telemetry logic. The user's build of 0.2.0 failed with 38 compile
 errors — all API mismatches introduced in the restyle (see **Build findings**
-below). The five verified fixes landed in `e2283f6`; the user's first rebuild
-**cleared all 38** and surfaced **one masked borrow-check error** — `prop`
-(`FontFamily`, not `Copy`) was moved into the `TextStyle::Body` insert, then
-reused at `TextStyle::Small` (rustc cannot reach borrow-check while
-name-resolution errors stand). Fixed by cloning at both use sites (this
-commit). egui/eframe 0.38 is the correct, intended stack; "Impulse" is a
-design language (`UI_IMPULSE.md`) applied through egui's theme layer, not a
-separate library. **Next:** the user rebuilds again (confirm 0 errors), then
-runtime-verify against a real GGUF and tag 0.2.0 on approval.
+below). The five verified fixes landed in `e2283f6`; the first rebuild cleared
+all 38 and surfaced one masked borrow-check error (`FontFamily` move, E0382),
+fixed in `844b383`. The second rebuild is **clean — 0 errors, 0 warnings** —
+but the first launch **panicked**: `Failed to find Name("heading") in
+Style::text_styles`, with only the pristine egui defaults listed. Root cause +
+fix under **Runtime findings** below. egui/eframe 0.38 is the correct,
+intended stack; "Impulse" is a design language (`UI_IMPULSE.md`) applied
+through egui's theme layer, not a separate library. **Next:** the user
+rebuilds and runs (confirm the Impulse shell renders), then runtime-verifies
+against a real GGUF and tags 0.2.0 on approval.
 **Repo:** local git, branch `master`. Commits:
 
 | Commit | What |
@@ -39,7 +42,8 @@ runtime-verify against a real GGUF and tag 0.2.0 on approval.
 | `0be8840` | feat: bundle OFL fonts + Impulse theme tokens (restyle phase 1) |
 | `e50dbde` | feat: Impulse restyle — sidebar layout, status strip, restyled tabs (phases 2–7), release 0.2.0 |
 | `e2283f6` | fix: correct egui 0.38 API usage in restyle — all 5 Build-findings fixes applied |
-| *(this commit)* | fix: clone `FontFamily` at both `prop` use sites (E0382, masked by the first 38 errors) |
+| `844b383` | fix: clone `FontFamily` at both `prop` use sites (E0382, masked by the first 38 errors) |
+| *(this commit)* | fix: install Impulse theme in the app creator (first-launch panic: `TextStyle::Name` not found) |
 
 (The fix commit's hash is omitted because the Handoff is committed together
 with the change it describes; see `git log --oneline -3`.)
@@ -79,6 +83,31 @@ use sites (this commit). Awaiting the next rebuild.
 builds, per AGENTS.md). After editing, grep `src/` for stragglers
 (`from_rgba_unmultiplied(`, `Margin::same(`, `CENTER_LEFT`, `ui.cursor()`) —
 rustc may have suppressed downstream errors behind the first ones.
+
+## Runtime findings — first launch (2026-12-20)
+
+The clean build launched and **panicked on the main thread** (debug build; the
+release build would do the same, silently — no console subsystem):
+
+    Failed to find Name("heading") in Style::text_styles. Available styles:
+    [Small, Body, Monospace, Button, Heading]
+
+That is egui 0.38.1 `style/text_style.rs:65` (`TextStyle::resolve`), and the
+listed styles are the pristine egui defaults — `theme::apply`'s 15 named role
+registrations were **not in the style being resolved against**, even though
+`App::logic` (which installs the theme on the first frame) is documented to run
+before every `App::ui`, and `ctx.all_styles_mut` is egui's documented API for
+exactly this (the `Style` docs show `style.text_styles = …` via
+`all_styles_mut`; verified on docs.rs). The only consistent explanation is a
+**timing race**: the style egui resolves against in the first pass was settled
+before `logic()`'s first-frame apply landed.
+
+**Fix:** install the theme in the **app creator** — `theme::apply(&cc.egui_ctx)`
+in `main.rs` — the eframe-documented place to customize egui (`CreationContext`
+hands you the context), guaranteed before the first pass. The first-frame apply
+in `App::logic` stays as a safety net. **If a future launch still panics here:**
+run with `RUST_BACKTRACE=1` (the panic message says so) — the stack will show
+exactly who resolves the role style and when.
 
 ## Decisions made (user-approved)
 
@@ -130,14 +159,10 @@ rustc may have suppressed downstream errors behind the first ones.
 
 ## Known risks / unverified
 
-1. **Build NOT verified for 0.2.0; runtime never.** The 0.1.0 release build
-   compiled clean (confirming `Panel`/`CentralPanel::show(&mut Ui, …)`,
-   `Gpus::new()` Result, `Gpu::usage()`, `Painter::line/hline/text`,
-   `CollapsingHeader::default_open`, `AppCreator`'s `Ok(Box::new(..))`). The
-   0.2.0 restyle's 38 API errors (see **Build findings**) have their fixes
-   applied; the user's first rebuild cleared the 38 and exposed one masked
-   borrow-check error (`FontFamily` move, E0382), also fixed — the next
-   rebuild is the first real all-clear check. Even once it builds,
+1. **0.2.0 builds clean but has never rendered.** The user's second rebuild is
+   0 errors / 0 warnings; the first launch panicked (`TextStyle::Name` not
+   found — see **Runtime findings**), fixed by installing the theme in the app
+   creator. The Impulse shell has still never been seen running, and
    *behavior* is unverified: the app has never been run against a real engine.
 2. **Log regexes** target formats verified in 1.8.5; unverified against a
    live run (no GGUF model available here). Dashboard warns when tok/s lines
@@ -147,11 +172,12 @@ rustc may have suppressed downstream errors behind the first ones.
    against a live `serve` instance.
 4. `--mtp` bare flag (no value) not expressible yet; number or empty only.
 5. `--pretty` needs a real TTY — GUI runs default timestamped-log mode.
-6. **Restyle not runtime-verified; fixes not yet compiled anywhere.** Phases
-   1–7 were compile-checked by inspection only (no builds here), which
-   **missed the 38 API errors** in **Build findings**; those are now fixed on
-   paper but the bundled fonts, `theme::apply` and the new shell/tabs have
-   still never been run. Watch for: missing-glyph fallbacks
+6. **Restyle still not runtime-verified.** The first launch attempt panicked
+   before drawing anything (see **Runtime findings**); that fix is applied but
+   unconfirmed. Phases 1–7 were compile-checked by inspection only (no builds
+   here), which **missed the 38 API errors** in **Build findings**; the
+   bundled fonts, `theme::apply` and the new shell/tabs have still never
+   rendered. Watch for on the first real run: missing-glyph fallbacks
    (geometric shapes ■ ▶ ▸ may fall back to a built-in font), `WidgetVisuals`
    state coverage, and whether the accent-filled Start button shows a hover wash
    (an explicit `.fill()` may override the hovered visual — needs `Frame::begin`
@@ -164,11 +190,12 @@ rustc may have suppressed downstream errors behind the first ones.
 
 ## Next steps (in order)
 
-1. ~~Apply the five Build-findings fixes~~ — **done** (`e2283f6`; stragglers
-   grepped clean). The first rebuild cleared the 38 and exposed one masked
-   borrow-check error (`FontFamily` move, E0382), **fixed** in the follow-up
-   commit. Do **not** tag yet.
-2. **User rebuilds** in their sandbox again; confirm 0 errors.
+1. ~~Apply the five Build-findings fixes~~ — **done** (`e2283f6`, `844b383`).
+   ~~Fix the first-launch panic~~ — **done** (theme installs in the app
+   creator; this commit). Do **not** tag yet.
+2. **User rebuilds and runs**; confirm the Impulse shell renders (top bar /
+   sidebar / status strip / Run tab). If it panics again, rerun with
+   `RUST_BACKTRACE=1` and share the stack.
 3. **Runtime-verify the restyle** against a real GGUF: fonts/glyphs render,
    theme surfaces + hairlines look right, top bar / sidebar / status strip lay
    out at the 940×620 min and 1280×860 default, Start/Stop + command selector

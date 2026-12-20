@@ -55,6 +55,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follo
   - `FontFamily` is not `Copy`: `prop` is cloned at both text-style insert
     sites (E0382 — a borrow-check error the first rebuild could not reach
     while the name-resolution errors stood).
+  - First launch panicked (`TextStyle::Name("heading")` not found): the Impulse
+    theme is now installed in the app creator (`cc.egui_ctx`) before the first
+    frame, instead of only on the first `App::logic` tick, so the named role
+    styles exist before egui resolves them.
 
 ## [0.1.0] - 2026-12-18
 
