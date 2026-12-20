@@ -1,17 +1,16 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-20 — 0.2.0 **builds clean
-> and runs correctly** (user-confirmed): the first-launch panic is fixed by
-> installing the theme in the app creator (`1130552`). Remaining: optional
-> deeper runtime checks against a real GGUF, then tag `v0.2.0` on user
-> approval.
+> commit** (see `AGENTS.md`). Last updated: 2026-12-20 — **`v0.2.0` tagged**
+> (user-approved): 0.2.0 builds clean and runs correctly; the first-launch
+> panic is fixed by installing the theme in the app creator (`1130552`).
+> Remaining (optional): deeper runtime checks against a real GGUF, then
+> live-engine verification.
 
 ## Current state
 
-**Phase:** Impulse restyle **live** — 0.2.0 builds clean and runs correctly
-(user-confirmed 2026-12-20). Phases 1–7 landed as **0.2.0** (untagged): OFL
-Chakra Petch +
+**Phase:** Impulse restyle **released** — `v0.2.0` tagged 2026-12-20 (user-
+approved; builds clean, runs correctly). Phases 1–7: OFL Chakra Petch +
 JetBrains Mono fonts (`assets/fonts/`), theme layer (`src/fonts.rs` +
 `src/theme.rs`), and the Impulse shell in `src/app.rs` (52px top bar, 220px
 sidebar nav, 30px status strip, four restyled tabs) over the unchanged
@@ -25,9 +24,10 @@ Style::text_styles`, with only the pristine egui defaults listed. Root cause +
 fix under **Runtime findings** below. egui/eframe 0.38 is the correct,
 intended stack; "Impulse" is a design language (`UI_IMPULSE.md`) applied
 through egui's theme layer, not a separate library. The user then rebuilt and ran: **the Impulse shell renders and works
-correctly** (user-confirmed 2026-12-20). **Next:** optional deeper runtime
-checks against a real GGUF (fonts/glyphs, Start/Stop, four tabs, layout at
-min/default sizes), then tag 0.2.0 on user approval.
+correctly** (user-confirmed 2026-12-20), and **approved tagging** — `v0.2.0`
+is tagged. **Next (optional):** deeper runtime checks against a real GGUF
+(fonts/glyphs, Start/Stop, four tabs, layout at min/default sizes), then
+live-engine verification.
 **Repo:** local git, branch `master`. Commits:
 
 | Commit | What |
@@ -45,14 +45,14 @@ min/default sizes), then tag 0.2.0 on user approval.
 | `e2283f6` | fix: correct egui 0.38 API usage in restyle — all 5 Build-findings fixes applied |
 | `844b383` | fix: clone `FontFamily` at both `prop` use sites (E0382, masked by the first 38 errors) |
 | `1130552` | fix: install Impulse theme in the app creator (first-launch panic: `TextStyle::Name` not found) |
-| *(this commit)* | docs: record the first successful 0.2.0 build + run |
+| `e3afa81` | docs: record the first successful 0.2.0 build + run |
+| *(this commit)* | docs: tag `v0.2.0` (user-approved) |
 
 (The fix commit's hash is omitted because the Handoff is committed together
 with the change it describes; see `git log --oneline -3`.)
 
-**Version:** **0.2.0** (Impulse restyle) — bumped + changelogged, **untagged**.
-`v0.1.0` was tagged 2026-12-18. Do **not** tag `v0.2.0` until the user approves
-(after a runtime check).
+**Version:** **0.2.0** (Impulse restyle) — **tagged 2026-12-20** (user-approved
+after a successful build + run). `v0.1.0` was tagged 2026-12-18.
 
 ## Build findings — 0.2.0 restyle (38 compile errors)
 
@@ -197,12 +197,13 @@ exactly who resolves the role style and when.
 2. ~~User rebuilds and runs; confirm the Impulse shell renders~~ —
    **done, user-confirmed 2026-12-20**: builds clean (0 errors / 0 warnings)
    and works normally.
-3. **Runtime-verify the restyle** against a real GGUF: fonts/glyphs render,
-   theme surfaces + hairlines look right, top bar / sidebar / status strip lay
-   out at the 940×620 min and 1280×860 default, Start/Stop + command selector
-   work, the four tabs render. Fix anything that looks off (hover wash, pulse
-   placement, nav tracking).
-4. **Tag `v0.2.0`** once the user approves the look (do not tag before then).
+3. ~~Tag `v0.2.0`~~ — **done, tagged 2026-12-20** (user-approved after the
+   successful build + run).
+4. **Runtime-verify the restyle** against a real GGUF (optional now):
+   fonts/glyphs render, theme surfaces + hairlines look right, top bar /
+   sidebar / status strip lay out at the 940×620 min and 1280×860 default,
+   Start/Stop + command selector work, the four tabs render. Fix anything
+   that looks off (hover wash, pulse placement, nav tracking) in 0.2.1.
 5. Verify live engine behavior: log formats, chat stdin, serve startup,
    `/metrics` + `/v1/vram` schemas → then upgrade dashboard from raw JSON to
    parsed fields.
