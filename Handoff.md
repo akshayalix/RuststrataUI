@@ -44,6 +44,7 @@ with the change it describes; see `git log --oneline -5`.)
 | sysinfo 0.40 GPUs | `Gpus::new()` returns `Result`; degrade gracefully instead of failing the sampler |
 | Engine versioning | **Version-agnostic** (2026-12-18): never gate on or judge the engine version; display what `rust.exe --version` reports. Parsers keep 1.8.5-verified formats; the dashboard's unparsed-line warning is the re-verification signal. Do not re-add a pinned target. |
 | UI restyle | Target look = **Impulse "hud" preset** (user-supplied reference, 2026-12-20): dark tactical HUD, lime `#c6ff3d` accent, uppercase tracked Chakra Petch + JetBrains Mono, hairline borders, zero radius, no glow/blur. Full brief + phased plan in `UI_IMPULSE.md`; layout direction A (sidebar + top bar + bottom status strip) recommended. **Reference code is GPL-3.0 — reimplement the look, never copy code/assets; fonts are OFL (bundle official copies).** Open decisions: accent, font bundling, scope (UI_IMPULSE.md §5) |
+| UI restyle decisions | **Confirmed by user 2026-12-20:** (1) layout = **sidebar + top bar + bottom status strip** (direction A); (2) accent = **lime `#c6ff3d`**; (3) **bundle OFL Chakra Petch + JetBrains Mono**. Scope: **implementation deferred — start in a later session** ("wait, we will start implementations later"). Begin at UI_IMPULSE.md §4 phase 1. |
 | Reference project | `ref/impulse/` is gitignored (`/ref/`): kept on disk for research, never committed (GPL-3.0) |
 
 ## What exists
@@ -88,10 +89,11 @@ with the change it describes; see `git log --oneline -5`.)
 
 ## Next steps (in order)
 
-1. **Ask the user the UI_IMPULSE.md §5 decisions** (layout A vs B, accent,
-   font bundling, scope), then implement the restyle phase by phase per
-   `UI_IMPULSE.md` §4 (theme+fonts → layout → Run → Terminal → Dashboard →
-   Settings → polish), committing each phase; land as 0.2.0.
+1. **UI restyle** (decisions confirmed, see above; user will start it in a
+   later session): implement phase by phase per `UI_IMPULSE.md` §4
+   (theme+fonts → layout → Run → Terminal → Dashboard → Settings → polish),
+   committing each phase; land as 0.2.0. Download the official OFL font copies
+   first (Google Fonts / JetBrains releases — not from `ref/`).
 2. Verify live behavior against a real GGUF: log formats, chat stdin,
    serve startup, `/metrics` + `/v1/vram` schemas → then upgrade dashboard
    from raw JSON to parsed fields.

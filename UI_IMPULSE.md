@@ -276,15 +276,17 @@ Phases (each a commit; verify in the user's sandbox — no builds here):
 Version discipline: this is user-visible → land as **0.2.0** with a
 `CHANGELOG.md` entry when implemented (research doc alone stays Unreleased).
 
-## 5. Open decisions (need the user before implementing)
+## 5. Decisions — confirmed by the user 2026-12-20
 
-1. **Layout**: sidebar (A, recommended — matches Impulse) vs polished top tabs (B)?
-2. **Accent**: lime `#c6ff3d` (Impulse default, recommended) vs cyan `#4DE2FF`
-   / amber `#FFB020` / other? Dark-only, or also a light preset?
-3. **Fonts**: bundle official OFL Chakra Petch + JetBrains Mono (recommended —
-   the look depends on them) vs system fonts only (Segoe UI + Consolas)?
-4. **Scope**: implement all phases now, or phase 1 (theme + fonts) first for
-   review before the layout restructure?
+1. **Layout: sidebar + top bar + bottom status strip** (direction A, matches
+   Impulse). Confirmed.
+2. **Accent: lime `#c6ff3d`** (Impulse default; black text on fills).
+   Confirmed. Dark-only for now (no light preset requested).
+3. **Fonts: bundle official OFL Chakra Petch + JetBrains Mono** (downloaded
+   from Google Fonts / JetBrains releases, NOT from the GPL reference repo).
+   Confirmed.
+4. **Scope: implementation deferred** — the user will start it in a later
+   session ("wait, we will start implementations later"). Begin at §4 phase 1.
 
 ## 6. Sources
 
