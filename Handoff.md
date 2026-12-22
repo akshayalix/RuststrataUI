@@ -1,11 +1,12 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-22 — **0.2.1 UI pass**
-> (uncommitted-by-user): scrollbar moved to the panel's right edge, checkboxes
-> restyled to the Impulse accent, dashboard rebuilt as a card + sparkline grid.
-> Awaiting the user's rebuild + visual check; `v0.2.0` remains the tagged
-> release.
+> commit** (see `AGENTS.md`). Last updated: 2026-12-22 — **0.2.1 UI pass**:
+> scrollbar moved to the panel's right edge, checkboxes restyled to the Impulse
+> accent, dashboard rebuilt as a card + sparkline grid. The user's first build
+> reported **one** error (`E0382` in `sparkline`), now fixed — see **Build
+> finding — 0.2.1**. Awaiting a clean rebuild + visual check; `v0.2.0` remains
+> the tagged release.
 
 ## Current state
 
@@ -125,11 +126,25 @@ sites (Run flag rows, Terminal autoscroll) now use it.
 - `theme::CHART_AREA` token (15% accent tint) for sparkline area fills.
 - New helpers in `src/app.rs`: `DashCard`, `dash_card`, `sparkline`, `mean`,
   `min_max`, `tok_s1`, `tok_s0`, `theme_checkbox`. `stat_card` removed.
-- **Not verified by a build** (no-build rule): reviewed against egui 0.38.1
-  source — `Ui::new_child` / `UiBuilder::max_rect` / `Ui::cursor` /
+- APIs were reviewed against the egui 0.38.1 source (no-build rule):
+  `Ui::new_child` / `UiBuilder::max_rect` / `Ui::cursor` /
   `Ui::allocate_exact_size`, `Painter::rect{,_filled,_stroke}` / `line` /
   `hline` / `circle_filled` / `text`, `Label::new().truncate().sense()`,
   `Layout::top_down`, `Align::LEFT`, `egui::StrokeKind`, `ScrollArea::auto_shrink`.
+
+### Build finding — 0.2.1 (1 error, fixed)
+
+The user's first 0.2.1 build produced **exactly one** error (vs. 38 for the
+0.2.0 restyle — the source review held up):
+
+| # | Error | Where | Cause | Fix |
+|---|---|---|---|---|
+| 1 | `E0382: borrow of moved value: pts` | `src/app.rs` `sparkline` | `Painter::line(points: Vec<Pos2>, …)` takes the points **by value**, so `painter.line(pts, …)` moves `pts`; the following `pts.last()` borrowed it after the move | Read the point first — `let last = pts.last().copied();` (`Pos2` is `Copy`) — then `painter.line(pts, …)`, then paint the dot. Keeps the draw order (line, then dot on top) with no clone |
+
+**Lesson for future passes here:** when a `Painter` method takes a `Vec` /
+`String` / other non-`Copy` argument **by value**, nothing may borrow it
+afterwards. Grep for `painter.line(` / `painter.text(` / `.galley(` before
+committing. Everything else in 0.2.1 compiled clean.
 
 ## Build findings — 0.2.0 restyle (38 compile errors)
 
@@ -267,14 +282,15 @@ exactly who resolves the role style and when.
    hairline); sidebar nav labels are bold but untracked (painter text can't bake
    letter-spacing); log lines are not row-striped. Revisit if the look needs
    tightening after a real run.
-8. **0.2.1 is unverified by a build.** The three fixes (scrollbar, dashboard
-   cards, checkbox) were written against the egui 0.38.1 source under the
-   no-build rule and have **never been compiled or run**. The dashboard card
-   layout in particular is new geometry (`allocate_exact_size` rows + child
-   `Ui`s) — watch the first rebuild for API mismatches (the 0.2.0 restyle
-   missed 38) and for card content overflowing the 168px height at narrow
-   widths. `.tmp_img/` holds the screenshots + fetched egui sources used for
-   this pass; it is scratch and must not be committed.
+8. **0.2.1 compiles but has not been run.** The user's build reported exactly
+   one error (the `E0382` in `sparkline`, see **Build finding — 0.2.1**), now
+   fixed; the next rebuild should be clean. Still unverified: the **visual**
+   result — scrollbar at the panel's right edge on every tab, the six dashboard
+   cards rendering as full-width panels with figures + sparklines (not one
+   character per line), and accent-filled / empty checkboxes. Watch for card
+   content overflowing the 168px height at narrow widths. `.tmp_img/` holds the
+   screenshots + fetched egui sources used for this pass; it is gitignored
+   scratch and must not be committed.
 9. **Sparkline area fill is column-based** (2px `rect_filled` strips), not a
    tessellated polygon — cheap and good enough at card scale, but it will show
    slight stairstepping on steep curves. Swap for `Shape::triangle` strips or a

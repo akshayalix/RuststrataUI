@@ -1366,9 +1366,12 @@ fn sparkline(painter: &egui::Painter, rect: egui::Rect, values: &[f32]) {
         x += col_w;
     }
 
+    // `Painter::line` takes the points **by value**, so read the last point
+    // before the move; the dot is painted after the line so it sits on top.
+    let last = pts.last().copied();
     painter.line(pts, egui::Stroke::new(1.5, color::ACCENT));
-    if let Some(last) = pts.last() {
-        painter.circle_filled(*last, 2.0, color::ACCENT);
+    if let Some(last) = last {
+        painter.circle_filled(last, 2.0, color::ACCENT);
     }
 }
 
