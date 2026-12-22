@@ -67,11 +67,23 @@ cannot contain itself — see `git log --oneline -4`.)
 after a clean build and confirmation that all three changes are applied).
 `v0.2.0` (Impulse restyle) was tagged 2026-12-20; `v0.1.0` on 2026-12-18.
 
+**Workspace:** cleaned 2026-12-22 at the user's request. Deleted the gitignored
+scratch `.tmp_img/` (session helper scripts, fetched egui sources, screenshot
+copies — the originals stay in `build/debug_img/`) and `fonts/Exo_2/` (3.2 MB;
+the GUI is Latin-only, see `assets/fonts/README.md`). `fonts/` now holds only
+**Chakra Petch** + **JetBrains Mono**, the two families `src/fonts.rs`
+registers. Kept: `build/ruststrata-ui.exe` (the user's build), `ref/impulse/`
+(GPL-3.0 reference, research-only), `build/debug_img/` (the original
+screenshots). `/.tmp_img/` stays in `.gitignore` as a guard for future scratch.
+**Open:** the repo has **no committed `Cargo.lock`** (never tracked, not
+ignored); the user will add one from their build sandbox for reproducible
+dependency versions.
+
 ## 0.2.1 UI pass (2026-12-22)
 
 Three user-reported issues, all fixed in `src/app.rs` + `src/theme.rs`. Each
-root cause was verified against the **egui 0.38.1** source (fetched to
-`.tmp_img/`, scratch — not committed), not guessed.
+root cause was verified against the **egui 0.38.1** source fetched from GitHub
+for the check (the scratch copy was deleted afterwards), not guessed.
 
 ### 1. Scrollbar parked mid-panel (Run tab)
 
@@ -294,8 +306,7 @@ exactly who resolves the role style and when.
    no errors and the user confirms all three changes are applied. Still not
    verified: behaviour against a real engine and a dedicated visual pass at the
    940×620 min / 1280×860 default sizes (card content vs. the 168px height at
-   narrow widths). `.tmp_img/` holds the screenshots + fetched egui sources used
-   for this pass; it is gitignored scratch and must not be committed.
+   narrow widths).
 9. **Sparkline area fill is column-based** (2px `rect_filled` strips), not a
    tessellated polygon — cheap and good enough at card scale, but it will show
    slight stairstepping on steep curves. Swap for `Shape::triangle` strips or a
