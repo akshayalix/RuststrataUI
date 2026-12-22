@@ -1,12 +1,13 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-22 — **0.2.1 UI pass
-> confirmed by the user**: scrollbar moved to the panel's right edge,
-> checkboxes restyled to the Impulse accent, dashboard rebuilt as a card +
-> sparkline grid. Builds clean (the first build's single `E0382` in `sparkline`
-> is fixed — see **Build finding — 0.2.1**) and all three changes are applied.
-> **Open:** whether to tag `v0.2.1` (AGENTS.md gates tagging on user approval).
+> commit** (see `AGENTS.md`). Last updated: 2026-12-22 — **`v0.2.1` tagged**
+> (user-approved): scrollbar moved to the panel's right edge, checkboxes
+> restyled to the Impulse accent, dashboard rebuilt as a card + sparkline grid.
+> Builds clean (the first build's single `E0382` in `sparkline` is fixed — see
+> **Build finding — 0.2.1**) and all three changes are user-confirmed.
+> Remaining (optional): deeper runtime checks against a real GGUF, then
+> live-engine verification.
 
 ## Current state
 
@@ -27,14 +28,14 @@ fix under **Runtime findings** below. egui/eframe 0.38 is the correct,
 intended stack; "Impulse" is a design language (`UI_IMPULSE.md`) applied
 through egui's theme layer, not a separate library. The user then rebuilt and ran: **the Impulse shell renders and works
 correctly** (user-confirmed 2026-12-20), and **approved tagging** — `v0.2.0`
-is tagged. **0.2.1 (this pass) — built and user-confirmed 2026-12-22:** fixes
-the two layout bugs the user reported — the Run-tab scrollbar parked mid-panel
-and the dashboard's stat cards collapsing to one character per line — and
-restyles the checkboxes. The first build reported exactly one error (`E0382` in
-`sparkline`, see **Build finding — 0.2.1**); after that fix the build is clean
-and the user confirms all three changes are applied. See **0.2.1 UI pass**
-below. **Next:** decide on tagging `v0.2.1`; then deeper runtime checks against
-a real GGUF and live-engine verification.
+is tagged. **0.2.1 (this pass) — built, user-confirmed and tagged 2026-12-22:**
+fixes the two layout bugs the user reported — the Run-tab scrollbar parked
+mid-panel and the dashboard's stat cards collapsing to one character per line —
+and restyles the checkboxes. The first build reported exactly one error (`E0382`
+in `sparkline`, see **Build finding — 0.2.1**); after that fix the build is
+clean and the user confirms all three changes are applied, then approved the
+tag. See **0.2.1 UI pass** below. **Next (optional):** deeper runtime checks
+against a real GGUF, then live-engine verification.
 **Repo:** local git, branch `master`. Commits:
 
 | Commit | What |
@@ -56,15 +57,15 @@ a real GGUF and live-engine verification.
 | `961adf3` | docs: tag `v0.2.0` (user-approved) |
 | `5fddede` | fix: 0.2.1 UI pass — scrollbar to the panel edge, Impulse checkboxes, dashboard card + sparkline grid |
 | `476ae12` | fix: read sparkline's last point before `Painter::line` moves the Vec (E0382) |
-| *(this commit)* | docs: record the clean 0.2.1 build + user confirmation |
+| `668a4fe` | docs: record the clean 0.2.1 build + user confirmation |
+| *(this commit)* | docs: tag `v0.2.1` (user-approved) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.2.1** (UI-fix pass) — **builds clean, user-confirmed
-2026-12-22**, *not yet tagged*. `v0.2.0` (Impulse restyle) is **tagged
-2026-12-20** (user-approved after a successful build + run). `v0.1.0` was
-tagged 2026-12-18.
+**Version:** **0.2.1** (UI-fix pass) — **tagged 2026-12-22** (user-approved
+after a clean build and confirmation that all three changes are applied).
+`v0.2.0` (Impulse restyle) was tagged 2026-12-20; `v0.1.0` on 2026-12-18.
 
 ## 0.2.1 UI pass (2026-12-22)
 
@@ -313,8 +314,8 @@ exactly who resolves the role style and when.
    user-confirmed 2026-12-22**: builds with no errors and all three changes
    (scrollbar at the panel's right edge, dashboard card + sparkline grid,
    Impulse checkboxes) are applied.
-5. **Decide on tagging `v0.2.1`** — AGENTS.md gates tags on user approval;
-   `v0.2.0` is the current tag.
+5. ~~Decide on tagging `v0.2.1`~~ — **done, tagged 2026-12-22** (user-approved
+   after the clean build + confirmation).
 6. **Runtime-verify the restyle** against a real GGUF (optional now):
    fonts/glyphs render, theme surfaces + hairlines look right, top bar /
    sidebar / status strip lay out at the 940×620 min and 1280×860 default,
