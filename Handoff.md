@@ -1,12 +1,12 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-22 — **0.2.1 UI pass**:
-> scrollbar moved to the panel's right edge, checkboxes restyled to the Impulse
-> accent, dashboard rebuilt as a card + sparkline grid. The user's first build
-> reported **one** error (`E0382` in `sparkline`), now fixed — see **Build
-> finding — 0.2.1**. Awaiting a clean rebuild + visual check; `v0.2.0` remains
-> the tagged release.
+> commit** (see `AGENTS.md`). Last updated: 2026-12-22 — **0.2.1 UI pass
+> confirmed by the user**: scrollbar moved to the panel's right edge,
+> checkboxes restyled to the Impulse accent, dashboard rebuilt as a card +
+> sparkline grid. Builds clean (the first build's single `E0382` in `sparkline`
+> is fixed — see **Build finding — 0.2.1**) and all three changes are applied.
+> **Open:** whether to tag `v0.2.1` (AGENTS.md gates tagging on user approval).
 
 ## Current state
 
@@ -27,12 +27,14 @@ fix under **Runtime findings** below. egui/eframe 0.38 is the correct,
 intended stack; "Impulse" is a design language (`UI_IMPULSE.md`) applied
 through egui's theme layer, not a separate library. The user then rebuilt and ran: **the Impulse shell renders and works
 correctly** (user-confirmed 2026-12-20), and **approved tagging** — `v0.2.0`
-is tagged. **0.2.1 (this pass, unverified by a build):** fixes the two layout
-bugs the user reported — the Run-tab scrollbar parked mid-panel and the
-dashboard's stat cards collapsing to one character per line — and restyles the
-checkboxes. See **0.2.1 UI pass** below. **Next:** the user rebuilds and checks
-the three fixes visually; then deeper runtime checks against a real GGUF and
-live-engine verification.
+is tagged. **0.2.1 (this pass) — built and user-confirmed 2026-12-22:** fixes
+the two layout bugs the user reported — the Run-tab scrollbar parked mid-panel
+and the dashboard's stat cards collapsing to one character per line — and
+restyles the checkboxes. The first build reported exactly one error (`E0382` in
+`sparkline`, see **Build finding — 0.2.1**); after that fix the build is clean
+and the user confirms all three changes are applied. See **0.2.1 UI pass**
+below. **Next:** decide on tagging `v0.2.1`; then deeper runtime checks against
+a real GGUF and live-engine verification.
 **Repo:** local git, branch `master`. Commits:
 
 | Commit | What |
@@ -52,14 +54,17 @@ live-engine verification.
 | `1130552` | fix: install Impulse theme in the app creator (first-launch panic: `TextStyle::Name` not found) |
 | `e3afa81` | docs: record the first successful 0.2.0 build + run |
 | `961adf3` | docs: tag `v0.2.0` (user-approved) |
-| *(this commit)* | fix: 0.2.1 UI pass — scrollbar to the panel edge, Impulse checkboxes, dashboard card + sparkline grid |
+| `5fddede` | fix: 0.2.1 UI pass — scrollbar to the panel edge, Impulse checkboxes, dashboard card + sparkline grid |
+| `476ae12` | fix: read sparkline's last point before `Painter::line` moves the Vec (E0382) |
+| *(this commit)* | docs: record the clean 0.2.1 build + user confirmation |
 
-(The fix commit's hash is omitted because the Handoff is committed together
-with the change it describes; see `git log --oneline -3`.)
+(Hashes are listed once known; the newest row is always this commit, whose hash
+cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.2.1** (UI-fix pass) — *not yet built or tagged*; `v0.2.0`
-(Impulse restyle) is **tagged 2026-12-20** (user-approved after a successful
-build + run). `v0.1.0` was tagged 2026-12-18.
+**Version:** **0.2.1** (UI-fix pass) — **builds clean, user-confirmed
+2026-12-22**, *not yet tagged*. `v0.2.0` (Impulse restyle) is **tagged
+2026-12-20** (user-approved after a successful build + run). `v0.1.0` was
+tagged 2026-12-18.
 
 ## 0.2.1 UI pass (2026-12-22)
 
@@ -282,15 +287,14 @@ exactly who resolves the role style and when.
    hairline); sidebar nav labels are bold but untracked (painter text can't bake
    letter-spacing); log lines are not row-striped. Revisit if the look needs
    tightening after a real run.
-8. **0.2.1 compiles but has not been run.** The user's build reported exactly
-   one error (the `E0382` in `sparkline`, see **Build finding — 0.2.1**), now
-   fixed; the next rebuild should be clean. Still unverified: the **visual**
-   result — scrollbar at the panel's right edge on every tab, the six dashboard
-   cards rendering as full-width panels with figures + sparklines (not one
-   character per line), and accent-filled / empty checkboxes. Watch for card
-   content overflowing the 168px height at narrow widths. `.tmp_img/` holds the
-   screenshots + fetched egui sources used for this pass; it is gitignored
-   scratch and must not be committed.
+8. **0.2.1 builds clean and is user-confirmed, but only at smoke-test depth.**
+   The user's first build reported exactly one error (the `E0382` in
+   `sparkline`, see **Build finding — 0.2.1**); after that fix it builds with
+   no errors and the user confirms all three changes are applied. Still not
+   verified: behaviour against a real engine and a dedicated visual pass at the
+   940×620 min / 1280×860 default sizes (card content vs. the 168px height at
+   narrow widths). `.tmp_img/` holds the screenshots + fetched egui sources used
+   for this pass; it is gitignored scratch and must not be committed.
 9. **Sparkline area fill is column-based** (2px `rect_filled` strips), not a
    tessellated polygon — cheap and good enough at card scale, but it will show
    slight stairstepping on steep curves. Swap for `Shape::triangle` strips or a
@@ -305,19 +309,21 @@ exactly who resolves the role style and when.
    and works normally.
 3. ~~Tag `v0.2.0`~~ — **done, tagged 2026-12-20** (user-approved after the
    successful build + run).
-4. **User rebuilds 0.2.1 and checks the three fixes**: scrollbar at the
-   window's right edge on every tab, dashboard cards rendering as full-width
-   panels with figures + sparklines (not one character per line), checkboxes
-   accent-filled when on / empty when off. Then tag `v0.2.1`.
-5. **Runtime-verify the restyle** against a real GGUF (optional now):
+4. ~~User rebuilds 0.2.1 and checks the three fixes~~ — **done,
+   user-confirmed 2026-12-22**: builds with no errors and all three changes
+   (scrollbar at the panel's right edge, dashboard card + sparkline grid,
+   Impulse checkboxes) are applied.
+5. **Decide on tagging `v0.2.1`** — AGENTS.md gates tags on user approval;
+   `v0.2.0` is the current tag.
+6. **Runtime-verify the restyle** against a real GGUF (optional now):
    fonts/glyphs render, theme surfaces + hairlines look right, top bar /
    sidebar / status strip lay out at the 940×620 min and 1280×860 default,
    Start/Stop + command selector work, the four tabs render. Fix anything
    that looks off (hover wash, pulse placement, nav tracking) in 0.2.2.
-6. Verify live engine behavior: log formats, chat stdin, serve startup,
+7. Verify live engine behavior: log formats, chat stdin, serve startup,
    `/metrics` + `/v1/vram` schemas → then upgrade dashboard from raw JSON to
    parsed fields.
-7. Extend spec to `generate` / `bench` if wanted.
+8. Extend spec to `generate` / `bench` if wanted.
 
 ## How to resume
 
