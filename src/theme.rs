@@ -56,6 +56,8 @@ pub mod color {
     pub const ACCENT_EDGE: Color32 = Color32::from_rgba_unmultiplied_const(0xc6, 0xff, 0x3d, 0x5c);
     /// Lime fills always carry black text.
     pub const ACCENT_FG: Color32 = Color32::from_rgb(0x00, 0x00, 0x00);
+    /// Sparkline area fill under the accent curve (~15% tint of `ACCENT`).
+    pub const CHART_AREA: Color32 = Color32::from_rgba_unmultiplied_const(0xc6, 0xff, 0x3d, 0x26);
 
     pub const SUCCESS: Color32 = Color32::from_rgb(0x4a, 0xc7, 0x77);
     pub const SUCCESS_HOVER: Color32 = Color32::from_rgb(0x59, 0xd4, 0x83);

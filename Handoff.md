@@ -1,16 +1,17 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-20 — **`v0.2.0` tagged**
-> (user-approved): 0.2.0 builds clean and runs correctly; the first-launch
-> panic is fixed by installing the theme in the app creator (`1130552`).
-> Remaining (optional): deeper runtime checks against a real GGUF, then
-> live-engine verification.
+> commit** (see `AGENTS.md`). Last updated: 2026-12-22 — **0.2.1 UI pass**
+> (uncommitted-by-user): scrollbar moved to the panel's right edge, checkboxes
+> restyled to the Impulse accent, dashboard rebuilt as a card + sparkline grid.
+> Awaiting the user's rebuild + visual check; `v0.2.0` remains the tagged
+> release.
 
 ## Current state
 
-**Phase:** Impulse restyle **released** — `v0.2.0` tagged 2026-12-20 (user-
-approved; builds clean, runs correctly). Phases 1–7: OFL Chakra Petch +
+**Phase:** Impulse restyle **released** (`v0.2.0`, tagged 2026-12-20) and a
+**0.2.1 UI-fix pass** written 2026-12-22 against the user's screenshots.
+Phases 1–7: OFL Chakra Petch +
 JetBrains Mono fonts (`assets/fonts/`), theme layer (`src/fonts.rs` +
 `src/theme.rs`), and the Impulse shell in `src/app.rs` (52px top bar, 220px
 sidebar nav, 30px status strip, four restyled tabs) over the unchanged
@@ -25,8 +26,11 @@ fix under **Runtime findings** below. egui/eframe 0.38 is the correct,
 intended stack; "Impulse" is a design language (`UI_IMPULSE.md`) applied
 through egui's theme layer, not a separate library. The user then rebuilt and ran: **the Impulse shell renders and works
 correctly** (user-confirmed 2026-12-20), and **approved tagging** — `v0.2.0`
-is tagged. **Next (optional):** deeper runtime checks against a real GGUF
-(fonts/glyphs, Start/Stop, four tabs, layout at min/default sizes), then
+is tagged. **0.2.1 (this pass, unverified by a build):** fixes the two layout
+bugs the user reported — the Run-tab scrollbar parked mid-panel and the
+dashboard's stat cards collapsing to one character per line — and restyles the
+checkboxes. See **0.2.1 UI pass** below. **Next:** the user rebuilds and checks
+the three fixes visually; then deeper runtime checks against a real GGUF and
 live-engine verification.
 **Repo:** local git, branch `master`. Commits:
 
@@ -46,13 +50,86 @@ live-engine verification.
 | `844b383` | fix: clone `FontFamily` at both `prop` use sites (E0382, masked by the first 38 errors) |
 | `1130552` | fix: install Impulse theme in the app creator (first-launch panic: `TextStyle::Name` not found) |
 | `e3afa81` | docs: record the first successful 0.2.0 build + run |
-| *(this commit)* | docs: tag `v0.2.0` (user-approved) |
+| `961adf3` | docs: tag `v0.2.0` (user-approved) |
+| *(this commit)* | fix: 0.2.1 UI pass — scrollbar to the panel edge, Impulse checkboxes, dashboard card + sparkline grid |
 
 (The fix commit's hash is omitted because the Handoff is committed together
 with the change it describes; see `git log --oneline -3`.)
 
-**Version:** **0.2.0** (Impulse restyle) — **tagged 2026-12-20** (user-approved
-after a successful build + run). `v0.1.0` was tagged 2026-12-18.
+**Version:** **0.2.1** (UI-fix pass) — *not yet built or tagged*; `v0.2.0`
+(Impulse restyle) is **tagged 2026-12-20** (user-approved after a successful
+build + run). `v0.1.0` was tagged 2026-12-18.
+
+## 0.2.1 UI pass (2026-12-22)
+
+Three user-reported issues, all fixed in `src/app.rs` + `src/theme.rs`. Each
+root cause was verified against the **egui 0.38.1** source (fetched to
+`.tmp_img/`, scratch — not committed), not guessed.
+
+### 1. Scrollbar parked mid-panel (Run tab)
+
+`ScrollArea::new` defaults to `auto_shrink: Vec2b::TRUE` (`[true, true]`). In
+`ScrollArea::end`, for the **disabled x-axis** with `auto_shrink[0] == true`,
+`inner_size.x = content_size.x` — so a *vertical* scroll area **shrinks to its
+content width**. The Run tab's content is a narrow argument grid, so the area
+(and its scrollbar) collapsed to that width and floated beside the options
+instead of at the window's right edge.
+
+**Fix:** `.auto_shrink([false, false])` on all four tab scroll areas (Run,
+Terminal, Dashboard, Settings). `[bool; 2]` converts into `Vec2b`.
+
+### 2. Dashboard cards collapsed to one character per line
+
+The old dashboard was `egui::Grid::new("stats").num_columns(3)` of
+`stat_card()` = `Frame::show(...)`, which **shrink-wraps** (`Frame`'s prepared
+outer rect is `content_ui.min_rect() + margins`). `Grid`'s first-pass cell
+width is `min_cell_size.x` (`interact_size.x`), and `Grid::advance()` records
+the *wrapped* `widget_rect.width()` back into `col_width` — a feedback loop
+that squeezed each column until text wrapped one glyph per line
+("DE/CO/DE", "1/9/7/9…").
+
+**Fix:** the dashboard no longer uses `Grid` + `Frame` for cards. Cards are
+placed at **explicit rects** (`Ui::allocate_exact_size` per row, cards at
+computed x offsets) and painted with `Painter::rect` + a child `Ui` bounded by
+`UiBuilder::new().max_rect(inner)`. Two subtleties handled:
+
+- `Ui::new_child` **inherits the parent's layout** — the parent here is a
+  horizontal grid row, so the child is given an explicit
+  `Layout::top_down(Align::LEFT)`.
+- `Ui::new_child` also inherits the parent's **clip rect**, not `max_rect`, so
+  the child calls `shrink_clip_rect(card_rect)` to keep content inside the
+  hairline border.
+
+Card metrics: `CARD_MIN_W = 280`, `CARD_H = 168`, `CARD_GAP = 10`, 1–4 columns
+from `available_width()`. Six cards: **Model** (file basename heading,
+`chat · engine <ver> · up m:ss` sub-line, context / decode-avg / prefill-avg
+rows), **Speed**, **GPU**, **VRAM**, **CPU**, **System RAM** — the last five
+each a mono figure + unit, a muted sub-line and a bottom sparkline.
+
+### 3. Checkbox style
+
+egui 0.38 moved widget styling behind a **feature-gated** (`experimental`)
+`widget_style` module (`CheckboxStyle`, `ui.widget_style`) — unusable without
+enabling an egui feature. So the checkbox is **custom-drawn**
+(`theme_checkbox`): a 16px zero-radius square, `Painter::rect_filled` with
+`color::ACCENT` + a black 2px check mark when on, empty (hairline
+`STROKE_2`, `HOVER` wash + `STROKE_3` on hover) when off. The optional label is
+a clickable `egui::Label`, so the whole row toggles. Both `ui.checkbox` call
+sites (Run flag rows, Terminal autoscroll) now use it.
+
+### Supporting changes
+
+- `App::sys_history: VecDeque<SysSample>` (cap `HISTORY_LEN = 240`) fed in
+  `App::poll` from the 1 Hz sampler, so CPU / RAM / VRAM / GPU-load cards can
+  chart their own series (previously only decode speed had a sparkline).
+- `theme::CHART_AREA` token (15% accent tint) for sparkline area fills.
+- New helpers in `src/app.rs`: `DashCard`, `dash_card`, `sparkline`, `mean`,
+  `min_max`, `tok_s1`, `tok_s0`, `theme_checkbox`. `stat_card` removed.
+- **Not verified by a build** (no-build rule): reviewed against egui 0.38.1
+  source — `Ui::new_child` / `UiBuilder::max_rect` / `Ui::cursor` /
+  `Ui::allocate_exact_size`, `Painter::rect{,_filled,_stroke}` / `line` /
+  `hline` / `circle_filled` / `text`, `Label::new().truncate().sense()`,
+  `Layout::top_down`, `Align::LEFT`, `egui::StrokeKind`, `ScrollArea::auto_shrink`.
 
 ## Build findings — 0.2.0 restyle (38 compile errors)
 
@@ -141,14 +218,15 @@ exactly who resolves the role style and when.
   polling (`/metrics`, `/v1/vram`, raw bodies).
 - `src/sysstats.rs` — 1 Hz sampler: CPU %, RAM, GPU VRAM via sysinfo `Gpus`.
 - `src/app.rs` — Impulse shell (top bar / sidebar nav / status strip) + the four
-  restyled tabs (Run / Terminal / Dashboard / Settings); stat cards;
-  decode-speed sparkline; command preview; engine-version display. Engine /
-  telemetry logic unchanged from 0.1.0.
+  restyled tabs (Run / Terminal / Dashboard / Settings); the 0.2.1 dashboard
+  card grid (`DashCard` / `dash_card` / `sparkline`) over a rolling
+  `sys_history`; custom `theme_checkbox`; command preview; engine-version
+  display. Engine / telemetry logic unchanged from 0.1.0.
 - `src/fonts.rs` — bundled OFL font registration (Chakra Petch + JetBrains
   Mono; weight-specific named families).
-- `src/theme.rs` — Impulse "hud" theme: §1.1 color tokens, §1.2 text-role
-  scale, `apply()` (fonts + text styles + surfaces / hairlines / zero radius +
-  4px-grid spacing).
+- `src/theme.rs` — Impulse "hud" theme: §1.1 color tokens (incl. `CHART_AREA`,
+  the sparkline area tint), §1.2 text-role scale, `apply()` (fonts + text
+  styles + surfaces / hairlines / zero radius + 4px-grid spacing).
 - `assets/fonts/` — bundled OFL font subset + licenses + provenance README.
 - `src/settings.rs` — `%APPDATA%\ruststrata-ui\settings.json` persistence.
 - `UI_RESEARCH.md` — earlier UI design research (superseded by `UI_IMPULSE.md`).
@@ -189,6 +267,18 @@ exactly who resolves the role style and when.
    hairline); sidebar nav labels are bold but untracked (painter text can't bake
    letter-spacing); log lines are not row-striped. Revisit if the look needs
    tightening after a real run.
+8. **0.2.1 is unverified by a build.** The three fixes (scrollbar, dashboard
+   cards, checkbox) were written against the egui 0.38.1 source under the
+   no-build rule and have **never been compiled or run**. The dashboard card
+   layout in particular is new geometry (`allocate_exact_size` rows + child
+   `Ui`s) — watch the first rebuild for API mismatches (the 0.2.0 restyle
+   missed 38) and for card content overflowing the 168px height at narrow
+   widths. `.tmp_img/` holds the screenshots + fetched egui sources used for
+   this pass; it is scratch and must not be committed.
+9. **Sparkline area fill is column-based** (2px `rect_filled` strips), not a
+   tessellated polygon — cheap and good enough at card scale, but it will show
+   slight stairstepping on steep curves. Swap for `Shape::triangle` strips or a
+   `tessellation` if it ever looks wrong.
 
 ## Next steps (in order)
 
@@ -199,15 +289,19 @@ exactly who resolves the role style and when.
    and works normally.
 3. ~~Tag `v0.2.0`~~ — **done, tagged 2026-12-20** (user-approved after the
    successful build + run).
-4. **Runtime-verify the restyle** against a real GGUF (optional now):
+4. **User rebuilds 0.2.1 and checks the three fixes**: scrollbar at the
+   window's right edge on every tab, dashboard cards rendering as full-width
+   panels with figures + sparklines (not one character per line), checkboxes
+   accent-filled when on / empty when off. Then tag `v0.2.1`.
+5. **Runtime-verify the restyle** against a real GGUF (optional now):
    fonts/glyphs render, theme surfaces + hairlines look right, top bar /
    sidebar / status strip lay out at the 940×620 min and 1280×860 default,
    Start/Stop + command selector work, the four tabs render. Fix anything
-   that looks off (hover wash, pulse placement, nav tracking) in 0.2.1.
-5. Verify live engine behavior: log formats, chat stdin, serve startup,
+   that looks off (hover wash, pulse placement, nav tracking) in 0.2.2.
+6. Verify live engine behavior: log formats, chat stdin, serve startup,
    `/metrics` + `/v1/vram` schemas → then upgrade dashboard from raw JSON to
    parsed fields.
-6. Extend spec to `generate` / `bench` if wanted.
+7. Extend spec to `generate` / `bench` if wanted.
 
 ## How to resume
 

@@ -15,6 +15,10 @@
 Thumbs.db
 desktop.ini
 
+# Scratch: reference screenshots, image crops and fetched upstream sources
+# used while diagnosing UI bugs. Never committed.
+/.tmp_img/
+
 # Local run data (logs, saved presets with machine-specific paths)
 /run-logs/
 

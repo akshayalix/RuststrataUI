@@ -3,6 +3,39 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.2.1] - 2026-12-22
+
+### Fixed
+- **The scrollbar no longer floats in the middle of the panel.** `ScrollArea`
+  defaults to `auto_shrink([true, true])`, so a vertical area shrank to its
+  *content* width and parked its scrollbar right next to the argument grid
+  instead of at the window's right edge. All four tab scroll areas (Run,
+  Terminal, Dashboard, Settings) now pass `.auto_shrink([false, false])` and
+  fill the panel.
+- **Dashboard stat cards no longer collapse to one character per line.** The
+  old 3-column `egui::Grid` of shrink-wrapping `Frame` cards fed back on
+  itself: each `Frame` shrink-wrapped to the width the previous column had
+  already consumed, so every figure rendered as a vertical stack of
+  single characters. Cards are now placed at explicit rects.
+
+### Changed
+- **Dashboard rebuilt as an Impulse card grid** (`Model`, `Speed`, `GPU`,
+  `VRAM`, `CPU`, `System RAM`): each card is a hairline panel with an eyebrow
+  title, a mono figure + unit, a muted sub-line, optional key/value rows and a
+  bottom sparkline — translucent accent area fill, 1.5px accent line, and a dot
+  on the newest sample. The grid is responsive (1–4 columns from the available
+  width, 280px minimum card width, 168px card height).
+- Every metric card now charts its own series: `App` keeps a rolling 240-sample
+  `sys_history` fed from the 1 Hz `sysinfo` sampler, so CPU / RAM / VRAM / GPU
+  load all get sparklines (previously only decode speed had one).
+- **Checkboxes restyled** (`theme_checkbox`): a 16px zero-radius hairline
+  square — accent-filled with a black check mark when on, empty (with a hover
+  wash) when off — replacing egui's default checkbox on the Run flag rows and
+  the Terminal autoscroll toggle. The label is part of the hit area.
+
+### Added
+- `theme::CHART_AREA` color token (15% accent tint) for sparkline area fills.
+
 ## [0.2.0] - 2026-12-20
 
 ### Added
