@@ -3,6 +3,36 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.3.0] - 2026-12-22
+
+### Added
+- **Settings persistence — the app now remembers your last session.** The
+  window reopens at the size you last left it at (its normal, non-maximized
+  size), and every argument value — model, mmproj, context size, sampling
+  options — plus the engine path and selected subcommand survive a restart.
+  All of it lives in the existing `%APPDATA%\ruststrata-ui\settings.json`;
+  the new `window_size` field is optional (`#[serde(default)]`), so 0.2.x
+  settings files still load.
+- Window size is stored in egui points and converted with the same math
+  egui-winit's own window persistence uses (physical pixels ÷
+  `pixels_per_point`), so it comes back correctly on differently scaled
+  displays. Maximized / fullscreen / minimized frames are ignored — the last
+  *normal* size is what gets remembered. `NativeOptions::persist_window` is
+  turned off so eframe's (feature-gated) window storage can never fight the
+  settings file over the size.
+- Argument and engine-path edits are written with a short debounce (~0.5 s
+  after the last change, so typing does not hit the disk on every keystroke);
+  engine start/stop, command switch, preset load and app shutdown
+  (`App::on_exit`) write immediately. Save failures are now logged to the
+  in-app terminal instead of being silently ignored.
+
+### Fixed
+- **Argument values were never actually persisted.** `App` edits its own clone
+  of `settings.values`, but every `settings.save()` wrote the stale, load-time
+  copy — so the model / mmproj / option choices reset on every restart even
+  though the settings file existed. Every save path now syncs the live values
+  into the settings struct first (`App::persist_settings`).
+
 ## [0.2.1] - 2026-12-22
 
 ### Fixed

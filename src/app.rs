@@ -21,6 +21,12 @@ use crate::{
 
 const MAX_LOG_LINES: usize = 4000;
 
+/// Debounce for the settings.json write: argument edits, engine-path edits and
+/// window resizes mark the settings dirty and land on disk this long after the
+/// last change. Lifecycle events (engine start/stop, command switch, preset
+/// load) and app shutdown (`App::on_exit`) write immediately.
+const SETTINGS_SAVE_DELAY: Duration = Duration::from_millis(500);
+
 /// Impulse shell metrics (UI_IMPULSE.md §1.5): header 52, status bar 30.
 const TOP_BAR_HEIGHT: f32 = 52.0;
 const STATUS_BAR_HEIGHT: f32 = 30.0;
@@ -78,11 +84,15 @@ pub struct App {
     engine_version: Option<String>,
     /// The Impulse theme is installed once, on the first frame (§4 phase 1).
     theme_applied: bool,
+    /// Set when settings changed but are not on disk yet; `logic` writes them
+    /// after `SETTINGS_SAVE_DELAY` of idle (lifecycle events write immediately).
+    settings_dirty: bool,
+    /// When the last settings change happened (drives the save debounce).
+    last_edit: Instant,
 }
 
 impl App {
-    pub fn new() -> Self {
-        let settings = Settings::load();
+    pub fn new(settings: Settings) -> Self {
         let mut values = settings.values.clone();
         for c in cli_spec::COMMANDS {
             values.entry(c.to_string()).or_default();
@@ -112,6 +122,8 @@ impl App {
             status: "idle".to_string(),
             engine_version: None,
             theme_applied: false,
+            settings_dirty: false,
+            last_edit: Instant::now(),
         }
     }
 
@@ -120,6 +132,66 @@ impl App {
         if self.logs.len() > MAX_LOG_LINES {
             let excess = self.logs.len() - MAX_LOG_LINES;
             self.logs.drain(..excess);
+        }
+    }
+
+    // --- settings persistence -------------------------------------------------
+
+    /// Mark the settings as changed; they land on disk after a short debounce
+    /// (`SETTINGS_SAVE_DELAY`), so typing does not write on every keystroke.
+    /// The repaint request guarantees the frame that runs the debounced write
+    /// even when the window would otherwise go idle.
+    fn mark_settings_dirty(&mut self, ctx: &egui::Context) {
+        self.settings_dirty = true;
+        self.last_edit = Instant::now();
+        ctx.request_repaint_after(SETTINGS_SAVE_DELAY);
+    }
+
+    /// Sync the live argument map into `settings` and write settings.json.
+    /// `App::values` is the working copy the UI edits — without this sync the
+    /// file would keep the values from load time (the pre-0.3.0 persistence
+    /// bug: edits were never actually saved).
+    fn persist_settings(&mut self) {
+        self.settings.values = self.values.clone();
+        self.settings_dirty = false;
+        if let Err(e) = self.settings.save() {
+            self.push_log(LogKind::Err, format!("settings save failed: {e:#}"));
+        }
+    }
+
+    /// Write pending settings once the debounce window has passed.
+    fn flush_settings_if_due(&mut self) {
+        if self.settings_dirty && self.last_edit.elapsed() >= SETTINGS_SAVE_DELAY {
+            self.persist_settings();
+        }
+    }
+
+    /// Track the window's inner size (in egui points) while it is in its
+    /// normal state. Maximized / fullscreen / minimized frames are skipped so
+    /// the last *normal* size survives — the same rule egui-winit's own
+    /// `WindowSettings` applies. The points conversion matches its math
+    /// (physical pixels ÷ `pixels_per_point`), and `with_inner_size` in
+    /// `main.rs` reads the same units, so the save/restore round-trip is
+    /// consistent and DPI-stable.
+    fn capture_window_size(&mut self, ctx: &egui::Context, frame: &eframe::Frame) {
+        let Some(win) = frame.winit_window() else {
+            return;
+        };
+        if win.is_maximized() || win.fullscreen().is_some() {
+            return;
+        }
+        let inner = win.inner_size();
+        if inner.width < 64 || inner.height < 64 {
+            return; // minimized (0×0 on Windows) or not laid out yet
+        }
+        let ppp = ctx.input(|i| i.pixels_per_point()).max(1e-3);
+        let size = [
+            (inner.width as f32 / ppp).round(),
+            (inner.height as f32 / ppp).round(),
+        ];
+        if self.settings.window_size != Some(size) {
+            self.settings.window_size = Some(size);
+            self.mark_settings_dirty(ctx);
         }
     }
 
@@ -144,7 +216,7 @@ impl App {
                 self.status = format!("running (pid {})", r.pid);
                 self.metrics_due = Some(Instant::now());
                 self.run = Some(r);
-                let _ = self.settings.save();
+                self.persist_settings();
             }
             Err(e) => {
                 self.status = format!("spawn failed: {e}");
@@ -204,7 +276,7 @@ impl App {
                     for (k, v) in preset {
                         vmap.insert(k, v);
                     }
-                    let _ = self.settings.save();
+                    self.persist_settings();
                     self.status = format!("preset loaded: {}", path.display());
                     self.push_log(LogKind::Sys, self.status.clone());
                 }
@@ -252,7 +324,7 @@ impl App {
                         self.serve_metrics = None;
                         self.serve_vram = None;
                         self.metrics_due = None;
-                        let _ = self.settings.save();
+                        self.persist_settings();
                         repaint = true;
                     }
                 }
@@ -309,12 +381,23 @@ impl App {
 impl eframe::App for App {
     /// Non-painting work: install the theme once, then drain engine events,
     /// sampler and metrics channels.
-    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         if !self.theme_applied {
             theme::apply(ctx);
             self.theme_applied = true;
         }
+        self.capture_window_size(ctx, frame);
         self.poll(ctx);
+        self.flush_settings_if_due();
+    }
+
+    /// Final settings write on shutdown, so an edit made moments before closing
+    /// is never lost to the debounce. This is the no-`glow` signature: eframe's
+    /// default features (the `wgpu` renderer) do not enable `glow`; if that
+    /// ever changes, the trait's `on_exit` takes a glow-context argument and
+    /// this method must follow.
+    fn on_exit(&mut self) {
+        self.persist_settings();
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
@@ -397,7 +480,7 @@ impl App {
                             .clicked()
                         {
                             self.settings.last_command = self.command.clone();
-                            let _ = self.settings.save();
+                            self.persist_settings();
                         }
                     }
                 });
@@ -633,7 +716,7 @@ impl App {
             .entry(long.to_string())
             .or_default()
             .clone();
-        let mut next = current;
+        let mut next = current.clone();
 
         match &spec.kind {
             Kind::Flag => {
@@ -732,12 +815,15 @@ impl App {
             }
         }
 
-        *self
-            .values
-            .entry(self.command.clone())
-            .or_default()
-            .entry(long.to_string())
-            .or_default() = next;
+        if next != current {
+            *self
+                .values
+                .entry(self.command.clone())
+                .or_default()
+                .entry(long.to_string())
+                .or_default() = next;
+            self.mark_settings_dirty(ui.ctx());
+        }
     }
 
     fn render_terminal_tab(&mut self, ui: &mut egui::Ui) {
@@ -1085,7 +1171,7 @@ impl App {
                             )
                             .changed()
                         {
-                            let _ = self.settings.save();
+                            self.mark_settings_dirty(ui.ctx());
                         }
                         if outline_button(ui, "Browse…").clicked() {
                             let mut dlg = rfd::FileDialog::new().add_filter("rust.exe", &["exe"]);
@@ -1097,7 +1183,7 @@ impl App {
                             }
                             if let Some(p) = dlg.pick_file() {
                                 self.settings.engine_path = p.to_string_lossy().to_string();
-                                let _ = self.settings.save();
+                                self.mark_settings_dirty(ui.ctx());
                             }
                         }
                     });
@@ -1139,6 +1225,12 @@ impl App {
                         "Settings file: {}",
                         Settings::dir().join("settings.json").display()
                     )),
+                );
+                ui.add_space(4.0);
+                ui.label(
+                    theme::hint(
+                        "The window size and your last arguments are saved here automatically.",
+                    ),
                 );
             });
     }

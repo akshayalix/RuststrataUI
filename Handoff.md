@@ -1,13 +1,13 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-22 — **`v0.2.1` tagged**
-> (user-approved): scrollbar moved to the panel's right edge, checkboxes
-> restyled to the Impulse accent, dashboard rebuilt as a card + sparkline grid.
-> Builds clean (the first build's single `E0382` in `sparkline` is fixed — see
-> **Build finding — 0.2.1**) and all three changes are user-confirmed.
-> Remaining (optional): deeper runtime checks against a real GGUF, then
-> live-engine verification.
+> commit** (see `AGENTS.md`). Last updated: 2026-12-22 — **0.3.0 settings
+> persistence** written at the user's request: the window reopens at its
+> last-used size and all argument values (model, mmproj, …) survive a restart;
+> also fixes the latent bug where edited argument values were never actually
+> written to `settings.json`. Awaiting the user's build + confirmation before
+> a `v0.3.0` tag. (`v0.2.1` tagged 2026-12-22.) Remaining (optional): deeper
+> runtime checks against a real GGUF, then live-engine verification.
 
 ## Current state
 
@@ -36,6 +36,22 @@ in `sparkline`, see **Build finding — 0.2.1**); after that fix the build is
 clean and the user confirms all three changes are applied, then approved the
 tag. See **0.2.1 UI pass** below. **Next (optional):** deeper runtime checks
 against a real GGUF, then live-engine verification.
+
+**0.3.0 (this pass) — settings persistence**, written 2026-12-22 at the user's
+request ("remember all the options we used last time"): the window reopens at
+its last-used size and every argument value (model, mmproj, …) survives a
+restart. Also **fixes a latent 0.1.x–0.2.x bug**: `App` edited its own clone
+of `settings.values` while every `save()` wrote the stale load-time copy, so
+argument values were never actually persisted. Storage stays at
+`%APPDATA%\ruststrata-ui\settings.json` (the user floated "settings.json next
+to the exe" and withdrew it once the existing location was pointed out). Size
+is stored in egui points using egui-winit's own `WindowGeometry` math
+(physical px ÷ `pixels_per_point`; `with_inner_size` reads the same units —
+verified against the 0.38.1 source), captured only in the window's normal
+state. Edits debounce-save ~0.5 s after the last change; engine start/stop,
+command switch, preset load and `App::on_exit` write immediately. See
+**0.3.0 settings persistence** below.
+
 **Repo:** local git, branch `master`. Commits:
 
 | Commit | What |
@@ -58,14 +74,17 @@ against a real GGUF, then live-engine verification.
 | `5fddede` | fix: 0.2.1 UI pass — scrollbar to the panel edge, Impulse checkboxes, dashboard card + sparkline grid |
 | `476ae12` | fix: read sparkline's last point before `Painter::line` moves the Vec (E0382) |
 | `668a4fe` | docs: record the clean 0.2.1 build + user confirmation |
-| *(this commit)* | docs: tag `v0.2.1` (user-approved) |
+| `da782a3` | docs: tag `v0.2.1` (user-approved) |
+| `e156e32` | docs: record the 2026-12-22 workspace cleanup (scratch + Exo 2 removed) |
+| *(this commit)* | feat: persist window size + last-used arguments (0.3.0) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.2.1** (UI-fix pass) — **tagged 2026-12-22** (user-approved
-after a clean build and confirmation that all three changes are applied).
-`v0.2.0` (Impulse restyle) was tagged 2026-12-20; `v0.1.0` on 2026-12-18.
+**Version:** **0.3.0** (settings persistence) — committed 2026-12-22, awaiting
+the user's build + confirmation before a tag. `v0.2.1` (UI-fix pass) tagged
+2026-12-22; `v0.2.0` (Impulse restyle) tagged 2026-12-20; `v0.1.0` on
+2026-12-18.
 
 **Workspace:** cleaned 2026-12-22 at the user's request. Deleted the gitignored
 scratch `.tmp_img/` (session helper scripts, fetched egui sources, screenshot
@@ -77,7 +96,47 @@ registers. Kept: `build/ruststrata-ui.exe` (the user's build), `ref/impulse/`
 screenshots). `/.tmp_img/` stays in `.gitignore` as a guard for future scratch.
 **Open:** the repo has **no committed `Cargo.lock`** (never tracked, not
 ignored); the user will add one from their build sandbox for reproducible
-dependency versions.
+ dependency versions.
+
+## 0.3.0 settings persistence (2026-12-22)
+
+User request: remember the last-used window/interface size and all
+arguments/options (model, mmproj, …) across restarts. Storage stays at
+`%APPDATA%\ruststrata-ui\settings.json` — the user's "settings.json next to
+the exe" idea was withdrawn once the existing location was pointed out.
+
+### What changed
+
+- `src/settings.rs`: new `window_size: Option<[f32; 2]>` field (`#[serde(default)]`
+  — 0.2.x files without it still load), in **egui points**.
+- `src/main.rs`: loads `Settings` once before `run_native` — the window opens
+  at the saved size (sanity-filtered, else 1280×860) and the same struct is
+  moved into `App::new(settings)` (`AppCreator` is `FnOnce` — verified);
+  `NativeOptions::persist_window = false`.
+- `src/app.rs`:
+  - **Bug fix:** `App::values` (the clone the UI edits) is now synced into
+    `settings.values` by every save (`App::persist_settings`). Before, every
+    `settings.save()` wrote the stale load-time copy — argument values were
+    never actually persisted.
+  - `capture_window_size` (called from `logic`) tracks
+    `frame.winit_window().inner_size()` ÷ `pixels_per_point`, skipping
+    maximized / fullscreen / (0×0) minimized frames — the same rule and unit
+    math as egui-winit's own `WindowSettings` / `WindowGeometry` (verified
+    against the 0.38.1 source: `initialize_viewport_builder` feeds points to
+    `with_inner_size`, so the save/restore round-trip is unit-consistent and
+    DPI-stable).
+  - Debounced writes: edits mark dirty; `logic` flushes ~0.5 s after the last
+    change (`SETTINGS_SAVE_DELAY`), with a repaint request so an idle window
+    still gets the write frame. Engine start/stop, command switch, preset load
+    and `App::on_exit` write immediately. Save failures now log to the
+    terminal instead of being silently ignored.
+  - Settings tab gained a one-line hint that size + arguments are saved.
+- APIs verified against egui/eframe 0.38.1 (no-build rule):
+  `eframe::Frame::winit_window` (no feature gate), `InputState::pixels_per_point`
+  (public), `AppCreator = FnOnce`, `App::on_exit` (no-`glow` signature —
+  `glow` is *not* a default eframe feature; the default renderer is `wgpu`),
+  winit `Window::{inner_size, is_maximized, fullscreen}` (the same calls
+  egui-winit 0.38.1 itself makes in `window_settings.rs`).
 
 ## 0.2.1 UI pass (2026-12-22)
 
@@ -237,6 +296,7 @@ exactly who resolves the role style and when.
 | UI restyle | Target look = **Impulse "hud" preset** (user-supplied reference, 2026-12-20): dark tactical HUD, lime `#c6ff3d` accent, uppercase tracked Chakra Petch + JetBrains Mono, hairline borders, zero radius, no glow/blur. Full brief + phased plan in `UI_IMPULSE.md`; layout direction A (sidebar + top bar + bottom status strip) recommended. **Reference code is GPL-3.0 — reimplement the look, never copy code/assets; fonts are OFL (bundle official copies).** Open decisions: accent, font bundling, scope (UI_IMPULSE.md §5) |
 | UI restyle decisions | **Confirmed by user 2026-12-20:** (1) layout = **sidebar + top bar + bottom status strip** (direction A); (2) accent = **lime `#c6ff3d`**; (3) **bundle OFL Chakra Petch + JetBrains Mono** (done — `assets/fonts/`, a subset of the gitignored `fonts/` downloads). Implementation landed as **0.2.0** (untagged) 2026-12-20; its 38 build errors (see **Build findings**) have the five verified fixes **applied** 2026-12-20 — awaiting the user's rebuild, then runtime verification. |
 | Reference project | `ref/impulse/` is gitignored (`/ref/`): kept on disk for research, never committed (GPL-3.0) |
+| Settings persistence (0.3.0) | Keep the existing `%APPDATA%\ruststrata-ui\settings.json` (the user's "next to the exe" idea withdrawn once the existing location was pointed out). Window size stored in egui points with egui-winit's `WindowGeometry` math; only the normal (non-maximized/fullscreen/minimized) size is captured. Debounced writes (~0.5 s idle) + immediate writes on lifecycle events and `on_exit`. `NativeOptions::persist_window = false` keeps eframe's feature-gated window storage from competing with the file. |
 
 ## What exists
 
@@ -261,7 +321,9 @@ exactly who resolves the role style and when.
   the sparkline area tint), §1.2 text-role scale, `apply()` (fonts + text
   styles + surfaces / hairlines / zero radius + 4px-grid spacing).
 - `assets/fonts/` — bundled OFL font subset + licenses + provenance README.
-- `src/settings.rs` — `%APPDATA%\ruststrata-ui\settings.json` persistence.
+- `src/settings.rs` — `%APPDATA%\ruststrata-ui\settings.json` persistence:
+  engine path, last command, per-command argument values **and the last window
+  size** (0.3.0; `window_size` is `#[serde(default)]`, so 0.2.x files load).
 - `UI_RESEARCH.md` — earlier UI design research (superseded by `UI_IMPULSE.md`).
 - `UI_IMPULSE.md` — **the restyle brief** (now implemented in 0.2.0): Impulse
   token system, component recipes, egui 0.38 mechanisms (verified against
@@ -311,6 +373,14 @@ exactly who resolves the role style and when.
    tessellated polygon — cheap and good enough at card scale, but it will show
    slight stairstepping on steep curves. Swap for `Shape::triangle` strips or a
    `tessellation` if it ever looks wrong.
+10. **0.3.0 persistence is unverified at runtime** (no-build rule). Watch for:
+    a restored window size larger than the current monitor (the size is not
+    clamped to monitors at restore — delete `settings.json` to reset);
+    maximized/fullscreen *state* itself is not persisted, only the last normal
+    size; an edit closed within the ~0.5 s debounce is covered by the
+    `on_exit` flush (the no-`glow` signature — if eframe's features ever change
+    so `glow` is on, the trait method takes a glow-context argument and
+    `App::on_exit` must follow or it stops compiling).
 
 ## Next steps (in order)
 
@@ -335,7 +405,10 @@ exactly who resolves the role style and when.
 7. Verify live engine behavior: log formats, chat stdin, serve startup,
    `/metrics` + `/v1/vram` schemas → then upgrade dashboard from raw JSON to
    parsed fields.
-8. Extend spec to `generate` / `bench` if wanted.
+8. **User rebuilds 0.3.0 and verifies the persistence round-trip**: resize the
+   window, set a model/mmproj + a couple of options, restart — the window opens
+   at the same size with the same values. Then approve a `v0.3.0` tag.
+9. Extend spec to `generate` / `bench` if wanted.
 
 ## How to resume
 

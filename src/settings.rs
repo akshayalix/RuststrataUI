@@ -21,6 +21,13 @@ pub struct Settings {
     pub last_command: String,
     /// Per-subcommand argument values, keyed by long flag name.
     pub values: BTreeMap<String, BTreeMap<String, ArgValue>>,
+    /// Last used window inner size in egui points, `[width, height]`.
+    /// Captured only while the window is in its normal state (not maximized,
+    /// fullscreen or minimized); `main` restores it before the first frame.
+    /// `#[serde(default)]` keeps older settings files (without this field)
+    /// loadable.
+    #[serde(default)]
+    pub window_size: Option<[f32; 2]>,
 }
 
 impl Settings {
