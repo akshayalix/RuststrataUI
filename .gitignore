@@ -2,6 +2,7 @@
 /target/
 /build/
 **/*.rs.bk
+setup_rust.md
 
 # The inference engine binary is 34 MB and distribution-specific;
 # it lives next to the GUI, not in the repo.
