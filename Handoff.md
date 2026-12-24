@@ -1,12 +1,12 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-24 — **0.5.1**: the
-> Log-tab toolbar controls (autoscroll checkbox / Clear / line count) now
-> share one vertical centreline — `theme_checkbox` adds its square and label
-> directly to the caller's ui instead of a nested child row — and the
-> sidebar's "TERMINAL" entry is renamed "LOG" (user request). Awaiting the
-> user's 0.5.1 build. Remaining (optional): deeper runtime checks against a
+> commit** (see `AGENTS.md`). Last updated: 2026-12-24 — **0.5.2**: 0.5.1's
+> `with_layout` toolbar row expanded to the full panel height and starved the
+> Log tab's log frame; the row is back to a shrink-wrapped `ui.horizontal`
+> (0.5.1's centreline alignment survives via `theme_checkbox`'s direct-widget
+> square/label, and its "TERMINAL" → "LOG" rename stands). Awaiting the
+> user's 0.5.2 build. Remaining (optional): deeper runtime checks against a
 > real GGUF, then live-engine verification.
 
 ## Current state

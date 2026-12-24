@@ -3,6 +3,18 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.5.2] - 2026-12-24
+
+### Fixed
+- **The Log tab's log area no longer collapses.** 0.5.1 wrapped the toolbar in
+  `Ui::with_layout(Layout::left_to_right(Align::Center))`; unlike
+  `Ui::horizontal`, that child ui expands to the full available height, so the
+  row centred itself mid-panel and the recessed log frame below was left with
+  zero space (user screenshot: toolbar floating in a black void). The row is
+  back to a shrink-wrapped `ui.horizontal`; the centreline alignment from 0.5.1
+  still holds because `theme_checkbox` adds its square and label directly to
+  the row.
+
 ## [0.5.1] - 2026-12-24
 
 ### Fixed

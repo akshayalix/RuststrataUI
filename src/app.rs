@@ -761,10 +761,12 @@ impl App {
     }
 
     fn render_log_tab(&mut self, ui: &mut egui::Ui) {
-        // Toolbar: one explicit centred row (the top-bar pattern) so the
-        // checkbox square, the Clear button and the line count share a single
-        // vertical centreline.
-        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+        // Toolbar: a shrink-wrapped horizontal row. `Ui::with_layout` must not
+        // be used here: its child ui expands to the full available height,
+        // which centres the row mid-panel and starves the log frame below of
+        // space (0.5.1 regression). Vertical alignment comes from
+        // `theme_checkbox` adding its widgets directly to this row instead.
+        ui.horizontal(|ui| {
             theme_checkbox(ui, &mut self.autoscroll, "autoscroll");
             if ui.button("Clear").clicked() {
                 self.logs.clear();
@@ -1367,9 +1369,9 @@ fn tok_s0(v: Option<f32>) -> String {
 ///
 /// The square and label are added **directly to the caller's ui** — no nested
 /// child row — so the caller's layout governs their placement: inside a
-/// `Layout::left_to_right(Align::Center)` toolbar the square shares the row's
-/// centreline with the other controls. (A nested `ui.horizontal` used to pin
-/// the block to the top of the row instead of the row centre.)
+/// horizontal toolbar row the square shares the row's centreline with the
+/// other controls. (A nested `ui.horizontal` used to pin the block to the top
+/// of the row instead of the row centre.)
 fn theme_checkbox(ui: &mut egui::Ui, on: &mut bool, text: &str) -> bool {
     let side = 16.0;
     let mut state = *on;
