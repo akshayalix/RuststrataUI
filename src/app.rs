@@ -61,7 +61,7 @@ struct LogLine {
 /// Sidebar navigation: zero-padded mono number + tracked label (§4).
 const NAV: [(&str, &str); 4] = [
     ("01", "RUN"),
-    ("02", "TERMINAL"),
+    ("02", "LOG"),
     ("03", "DASHBOARD"),
     ("04", "SETTINGS"),
 ];
@@ -402,7 +402,7 @@ impl eframe::App for App {
             )
             .show(ui, |ui| match self.tab {
                 0 => self.render_run_tab(ui),
-                1 => self.render_terminal_tab(ui),
+                1 => self.render_log_tab(ui),
                 2 => self.render_dashboard(ui),
                 _ => self.render_settings_tab(ui),
             });
@@ -760,9 +760,11 @@ impl App {
         }
     }
 
-    fn render_terminal_tab(&mut self, ui: &mut egui::Ui) {
-        // toolbar
-        ui.horizontal(|ui| {
+    fn render_log_tab(&mut self, ui: &mut egui::Ui) {
+        // Toolbar: one explicit centred row (the top-bar pattern) so the
+        // checkbox square, the Clear button and the line count share a single
+        // vertical centreline.
+        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
             theme_checkbox(ui, &mut self.autoscroll, "autoscroll");
             if ui.button("Clear").clicked() {
                 self.logs.clear();
@@ -1362,59 +1364,63 @@ fn tok_s0(v: Option<f32>) -> String {
 /// **filled with the accent when on and empty when off**, with the check mark
 /// in black on the lime fill. The label (when present) is part of the hit area.
 /// Returns `true` when the state changed this frame.
+///
+/// The square and label are added **directly to the caller's ui** — no nested
+/// child row — so the caller's layout governs their placement: inside a
+/// `Layout::left_to_right(Align::Center)` toolbar the square shares the row's
+/// centreline with the other controls. (A nested `ui.horizontal` used to pin
+/// the block to the top of the row instead of the row centre.)
 fn theme_checkbox(ui: &mut egui::Ui, on: &mut bool, text: &str) -> bool {
     let side = 16.0;
     let mut state = *on;
     let mut changed = false;
-    ui.horizontal(|ui| {
-        let (rect, response) =
-            ui.allocate_exact_size(egui::vec2(side, side), egui::Sense::click());
-        let hovered = response.hovered();
-        let painter = ui.painter();
-        if state {
-            painter.rect_filled(rect, egui::CornerRadius::ZERO, color::ACCENT);
-        } else if hovered {
-            painter.rect_filled(rect, egui::CornerRadius::ZERO, color::HOVER);
-        }
-        painter.rect_stroke(
-            rect,
-            egui::CornerRadius::ZERO,
-            egui::Stroke::new(
-                1.0,
-                if hovered { color::STROKE_3 } else { color::STROKE_2 },
-            ),
-            egui::StrokeKind::Inside,
+    let (rect, response) =
+        ui.allocate_exact_size(egui::vec2(side, side), egui::Sense::click());
+    let hovered = response.hovered();
+    let painter = ui.painter();
+    if state {
+        painter.rect_filled(rect, egui::CornerRadius::ZERO, color::ACCENT);
+    } else if hovered {
+        painter.rect_filled(rect, egui::CornerRadius::ZERO, color::HOVER);
+    }
+    painter.rect_stroke(
+        rect,
+        egui::CornerRadius::ZERO,
+        egui::Stroke::new(
+            1.0,
+            if hovered { color::STROKE_3 } else { color::STROKE_2 },
+        ),
+        egui::StrokeKind::Inside,
+    );
+    if state {
+        // Check mark in black on lime — the theme never signals state by color alone.
+        let inset = 3.5;
+        let mid = rect.center().y;
+        painter.line(
+            vec![
+                egui::pos2(rect.left() + inset, mid + 0.5),
+                egui::pos2(rect.left() + inset + 3.0, mid + 3.5),
+                egui::pos2(rect.right() - inset, mid - 3.5),
+            ],
+            egui::Stroke::new(2.0, color::ACCENT_FG),
         );
-        if state {
-            // Check mark in black on lime — the theme never signals state by color alone.
-            let inset = 3.5;
-            let mid = rect.center().y;
-            painter.line(
-                vec![
-                    egui::pos2(rect.left() + inset, mid + 0.5),
-                    egui::pos2(rect.left() + inset + 3.0, mid + 3.5),
-                    egui::pos2(rect.right() - inset, mid - 3.5),
-                ],
-                egui::Stroke::new(2.0, color::ACCENT_FG),
-            );
-        }
-        if response.clicked() {
+    }
+    if response.clicked() {
+        state = !state;
+        changed = true;
+    }
+    if !text.is_empty() {
+        let label = ui.add(
+            egui::Label::new(
+                theme::meta(text).color(if state { color::TEXT_1 } else { color::TEXT_2 }),
+            )
+            .sense(egui::Sense::click()),
+        );
+        if label.clicked() {
             state = !state;
             changed = true;
         }
-        if !text.is_empty() {
-            let label = ui.add(
-                egui::Label::new(
-                    theme::meta(text).color(if state { color::TEXT_1 } else { color::TEXT_2 }),
-                )
-                .sense(egui::Sense::click()),
-            );
-            if label.clicked() {
-                state = !state;
-                changed = true;
-            }
-        }
-    });
+    }
     *on = state;
     changed
 }

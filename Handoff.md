@@ -1,12 +1,13 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-24 — **0.5.0**: raw
-> `serve /metrics` + `/v1/vram` dashboard panels and their HTTP polling chain
-> removed at the user's request (0.4.1 dropped the stray pulse caret; 0.4.0's
-> serve-only command was tagged `v0.4.0` the same day). Awaiting the user's
-> 0.5.0 build. Remaining (optional): deeper runtime checks against a real
-> GGUF, then live-engine verification.
+> commit** (see `AGENTS.md`). Last updated: 2026-12-24 — **0.5.1**: the
+> Log-tab toolbar controls (autoscroll checkbox / Clear / line count) now
+> share one vertical centreline — `theme_checkbox` adds its square and label
+> directly to the caller's ui instead of a nested child row — and the
+> sidebar's "TERMINAL" entry is renamed "LOG" (user request). Awaiting the
+> user's 0.5.1 build. Remaining (optional): deeper runtime checks against a
+> real GGUF, then live-engine verification.
 
 ## Current state
 

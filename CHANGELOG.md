@@ -3,6 +3,24 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.5.1] - 2026-12-24
+
+### Fixed
+- **The Log-tab toolbar controls share one vertical centreline.** The
+  autoscroll checkbox block sat ~5px above the row centre while the Clear
+  button and the line count were centred (user screenshot): `theme_checkbox`
+  wrapped its square + label in a nested `ui.horizontal` child UI that did not
+  follow the toolbar row's alignment. The checkbox now adds its square and
+  label directly to the caller's ui, and the toolbar is an explicit
+  `Layout::left_to_right(Align::Center)` row (the top-bar pattern), so all
+  controls centre on the same line. The flag rows that reuse the checkbox in
+  the Run/Settings argument lists get the same consistency.
+
+### Changed
+- **The "Terminal" section is now "Log"** (user request): the sidebar nav
+  entry `02 TERMINAL` reads `02 LOG`, and the tab renderer is
+  `render_log_tab`.
+
 ## [0.5.0] - 2026-12-24
 
 ### Removed
