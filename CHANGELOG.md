@@ -3,6 +3,18 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.5.3] - 2026-12-24
+
+### Fixed
+- **Log-tab toolbar: one centreline, wider gap before Clear.** 0.5.2's
+  `ui.horizontal` top-aligns the allocated checkbox square and its label
+  against the taller Clear button (~5px off in the user's screenshot); 0.5.1's
+  `with_layout` over-expanded instead and starved the log frame. The row is
+  now `allocate_ui_with_layout` at a fixed height with
+  `Layout::left_to_right(Align::Center)`: every item centres inside the
+  requested space while the parent reserves only the content height. An
+  `add_space(8.0)` widens the autoscroll → Clear gap (user request).
+
 ## [0.5.2] - 2026-12-24
 
 ### Fixed

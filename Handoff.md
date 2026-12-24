@@ -1,13 +1,13 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-24 — **0.5.2**: 0.5.1's
-> `with_layout` toolbar row expanded to the full panel height and starved the
-> Log tab's log frame; the row is back to a shrink-wrapped `ui.horizontal`
-> (0.5.1's centreline alignment survives via `theme_checkbox`'s direct-widget
-> square/label, and its "TERMINAL" → "LOG" rename stands). Awaiting the
-> user's 0.5.2 build. Remaining (optional): deeper runtime checks against a
-> real GGUF, then live-engine verification.
+> commit** (see `AGENTS.md`). Last updated: 2026-12-24 — **0.5.3**: the Log-tab
+> toolbar row is now `allocate_ui_with_layout` at a fixed height with
+> `Align::Center` (0.5.2's `ui.horizontal` top-aligned the checkbox square
+> against the button; 0.5.1's `with_layout` over-expanded and starved the log
+> frame) plus a wider autoscroll → Clear gap; the 0.5.1 "TERMINAL" → "LOG"
+> rename stands. Awaiting the user's 0.5.3 build. Remaining (optional): deeper
+> runtime checks against a real GGUF, then live-engine verification.
 
 ## Current state
 

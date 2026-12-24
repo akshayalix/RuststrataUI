@@ -45,6 +45,10 @@ const CARD_H: f32 = 168.0;
 const CARD_GAP: f32 = 10.0;
 /// Rolling history length for the dashboard sparklines (system samples: 1 Hz).
 const HISTORY_LEN: usize = 240;
+/// Height of the Log tab's toolbar row. The Clear button's frame measures
+/// ~30px in this theme; the row asks for a little more so the centred
+/// controls keep breathing room around it.
+const LOG_TOOLBAR_H: f32 = 34.0;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LogKind {
@@ -761,18 +765,25 @@ impl App {
     }
 
     fn render_log_tab(&mut self, ui: &mut egui::Ui) {
-        // Toolbar: a shrink-wrapped horizontal row. `Ui::with_layout` must not
-        // be used here: its child ui expands to the full available height,
-        // which centres the row mid-panel and starves the log frame below of
-        // space (0.5.1 regression). Vertical alignment comes from
-        // `theme_checkbox` adding its widgets directly to this row instead.
-        ui.horizontal(|ui| {
-            theme_checkbox(ui, &mut self.autoscroll, "autoscroll");
-            if ui.button("Clear").clicked() {
-                self.logs.clear();
-            }
-            ui.label(theme::meta(format!("{} lines", self.logs.len())));
-        });
+        // Toolbar: a fixed-height row with an explicit centred layout.
+        // `ui.horizontal` top-aligns the allocated checkbox square and label
+        // against the taller Clear button (~5px off in user screenshots);
+        // `Ui::with_layout` instead expands to the full available height and
+        // starves the log frame (0.5.1). `allocate_ui_with_layout` centres
+        // every item on one line inside the space we request, while the
+        // parent only reserves what the content actually uses.
+        ui.allocate_ui_with_layout(
+            egui::vec2(ui.available_width(), LOG_TOOLBAR_H),
+            egui::Layout::left_to_right(egui::Align::Center),
+            |ui| {
+                theme_checkbox(ui, &mut self.autoscroll, "autoscroll");
+                ui.add_space(8.0); // wider gap before Clear (user request)
+                if ui.button("Clear").clicked() {
+                    self.logs.clear();
+                }
+                ui.label(theme::meta(format!("{} lines", self.logs.len())));
+            },
+        );
         ui.add_space(6.0);
 
         // log area: recessed mono frame
