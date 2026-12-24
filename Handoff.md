@@ -4,7 +4,8 @@
 > commit** (see `AGENTS.md`). Last updated: 2026-12-24 — **0.4.0 serve-only
 > command** written at the user's request: the top-bar serve/chat selector and
 > the `chat` stdin box are gone; `serve` is the fixed default command.
-> Awaiting the user's build + confirmation. (`v0.2.1` tagged 2026-12-22.)
+> User-confirmed 2026-12-24: 0.4.0 builds clean (0 errors, 0 warnings); the
+> `v0.4.0` tag awaits explicit approval. (`v0.2.1` tagged 2026-12-22.)
 > Remaining (optional): deeper runtime checks against a real GGUF, then
 > live-engine verification.
 
@@ -85,13 +86,15 @@ dropped; older settings files still load (serde ignores unknown fields). See
 | `e156e32` | docs: record the 2026-12-22 workspace cleanup (scratch + Exo 2 removed) |
 | `ff937c4` | feat: persist window size + last-used arguments (0.3.0) |
 | `cd44913` | feat: remove serve/chat selector; serve is the only command (0.4.0) |
-| *(this commit)* | fix: drop dead stdin machinery from runner (0.4.0, warning-free) |
+| `d21160c` | fix: drop dead stdin machinery from runner (0.4.0, warning-free) |
+| *(this commit)* | docs: record the clean 0.4.0 build + user confirmation |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.4.0** (serve-only command) — committed 2026-12-24, awaiting
-the user's build + confirmation before a tag. `v0.2.1` (UI-fix pass) tagged
+**Version:** **0.4.0** (serve-only command) — committed 2026-12-24, build +
+run user-confirmed clean the same day; the `v0.4.0` tag awaits explicit
+approval. `v0.2.1` (UI-fix pass) tagged
 2026-12-22; `v0.2.0` (Impulse restyle) tagged 2026-12-20; `v0.1.0` on
 2026-12-18.
 
@@ -136,6 +139,13 @@ dropdown is gone and `serve` is fixed at compile time.
   `Stdio::null()` so the build stays warning-free (the first 0.4.0 build
   reported exactly these two `dead_code` warnings).
 - `Cargo.toml`: version 0.3.0 → 0.4.0; `CHANGELOG.md` entry added.
+
+### Build confirmation
+
+2026-12-24: the first 0.4.0 build in the user's sandbox reported exactly the
+two expected `dead_code` warnings (the runner's stdin machinery), removed in
+`d21160c`; the rebuild is **clean — 0 errors, 0 warnings** (user-confirmed).
+The `v0.4.0` tag awaits explicit user approval.
 
 ## 0.3.0 settings persistence (2026-12-22)
 
