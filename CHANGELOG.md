@@ -14,6 +14,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follo
 - `settings.json` no longer stores `last_command`. Older settings files that
   still contain it (plus a stale `chat` values map) load unchanged — serde
   ignores unknown fields — it is simply never read or written again.
+- The runner's now-dead stdin pipe went with it: `EngineRun::write_stdin` and
+  the stored `ChildStdin` are removed and the child is spawned with a null
+  stdin, so the build is warning-free again after the selector removal.
 
 ## [0.3.0] - 2026-12-22
 

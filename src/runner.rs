@@ -1,9 +1,10 @@
 //! Spawns `rust.exe`, captures its stdout/stderr line-by-line into events,
-//! exposes a stdin pipe for interactive `chat`, and kills the whole process
-//! tree on stop.
+//! and kills the whole process tree on stop. (The stdin pipe for interactive
+//! `chat` was removed together with the chat command; the child gets a null
+//! stdin.)
 
 use std::{
-    io::{BufRead, BufReader, Write},
+    io::{BufRead, BufReader},
     process::{Command, Stdio},
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -74,7 +75,6 @@ pub struct EngineRun {
     /// Set when the user pressed Stop, so the exit event can say "stopped".
     pub stopping: Arc<AtomicBool>,
     rx: Receiver<EngineEvent>,
-    stdin: Option<std::process::ChildStdin>,
 }
 
 impl EngineRun {
@@ -83,7 +83,7 @@ impl EngineRun {
     pub fn spawn(exe: &str, args: &[String]) -> Result<Self> {
         let mut cmd = Command::new(exe);
         cmd.args(args)
-            .stdin(Stdio::piped())
+            .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         #[cfg(windows)]
@@ -97,7 +97,6 @@ impl EngineRun {
             .with_context(|| format!("spawning {exe}"))?;
         let pid = child.id();
 
-        let stdin = child.stdin.take();
         let stdout = child.stdout.take().context("child has no stdout")?;
         let stderr = child.stderr.take().context("child has no stderr")?;
 
@@ -124,7 +123,6 @@ impl EngineRun {
             started: Instant::now(),
             stopping,
             rx,
-            stdin,
         })
     }
 
@@ -135,14 +133,6 @@ impl EngineRun {
             out.push(ev);
         }
         out
-    }
-
-    /// Write one line to the engine's stdin (interactive `chat`).
-    pub fn write_stdin(&mut self, line: &str) -> Result<()> {
-        let w = self.stdin.as_mut().context("engine has no stdin pipe")?;
-        writeln!(w, "{line}")?;
-        w.flush()?;
-        Ok(())
     }
 
     /// Terminate the engine. On Windows this kills the whole process tree

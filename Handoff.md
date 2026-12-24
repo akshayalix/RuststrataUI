@@ -84,7 +84,8 @@ dropped; older settings files still load (serde ignores unknown fields). See
 | `da782a3` | docs: tag `v0.2.1` (user-approved) |
 | `e156e32` | docs: record the 2026-12-22 workspace cleanup (scratch + Exo 2 removed) |
 | `ff937c4` | feat: persist window size + last-used arguments (0.3.0) |
-| *(this commit)* | feat: remove serve/chat selector; serve is the only command (0.4.0) |
+| `cd44913` | feat: remove serve/chat selector; serve is the only command (0.4.0) |
+| *(this commit)* | fix: drop dead stdin machinery from runner (0.4.0, warning-free) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
@@ -130,6 +131,10 @@ dropdown is gone and `serve` is fixed at compile time.
 - `src/settings.rs`: dropped `last_command` (never read or written again;
   older files with it — and a stale `chat` values map — load fine, serde
   skips unknown fields).
+- `src/runner.rs`: dropped the dead stdin machinery the chat UI fed
+  (`EngineRun::stdin`, `write_stdin`); the child is spawned with
+  `Stdio::null()` so the build stays warning-free (the first 0.4.0 build
+  reported exactly these two `dead_code` warnings).
 - `Cargo.toml`: version 0.3.0 → 0.4.0; `CHANGELOG.md` entry added.
 
 ## 0.3.0 settings persistence (2026-12-22)
