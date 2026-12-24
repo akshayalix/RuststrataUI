@@ -5,9 +5,10 @@
 > bar panel gained a `Margin::symmetric(7, 0)` inner margin so the IDLE group
 > and the right-hand version readout no longer sit flush against the window
 > frame (user request; matches the top bar's inset). Follows the tagged 0.5.3
-> (Log-tab toolbar centreline + wider gap, "TERMINAL" → "LOG" rename). Awaiting
-> the user's 0.5.4 build. Remaining (optional): deeper runtime checks against
-> a real GGUF, then live-engine verification.
+> (Log-tab toolbar centreline + wider gap, "TERMINAL" → "LOG" rename). The
+> user confirmed the 0.5.4 build on 2026-12-24 (status-bar inset verified on
+> screen) and approved tagging: **`v0.5.4` is tagged**. Remaining (optional):
+> deeper runtime checks against a real GGUF, then live-engine verification.
 
 ## Current state
 
