@@ -8,9 +8,8 @@
 > frame) plus a wider autoscroll → Clear gap; the 0.5.1 "TERMINAL" → "LOG"
 > rename stands. The user confirmed the 0.5.3 build on 2026-12-24 — toolbar
 > centerline, wider autoscroll → Clear gap and the Log rename all verified on
-> screen; `v0.5.3` is not tagged yet, pending their go-ahead. Remaining
-> (optional): deeper runtime checks against a real GGUF, then live-engine
-> verification.
+> screen — and approved tagging: **`v0.5.3` is tagged**. Remaining (optional):
+> deeper runtime checks against a real GGUF, then live-engine verification.
 
 ## Current state
 
