@@ -1,14 +1,14 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-24 — **0.5.5**: the
-> dashboard's VRAM readings were inflated 1024× (sysinfo reports GPU memory in
-> bytes; `sysstats.rs` divided once, as if KiB) and the VRAM sparkline pinned
-> a steady ~2%-of-capacity footprint to the chart top as a solid block; the
-> sampler now converts bytes → MiB and the memory cards (VRAM, System RAM)
-> scale their chart to total capacity. Awaiting the user's build; follows the
-> tagged 0.5.4. Remaining (optional): deeper runtime checks against a real
-> GGUF, then live-engine verification.
+> commit** (see `AGENTS.md`). Last updated: 2026-12-24 — **0.5.6**: the VRAM /
+> GPU read no longer freezes at its first sample on Windows — the sampler now
+> prefers `nvidia-smi` (NVML) for GPU memory and utilization and keeps sysinfo
+> `Gpus` as the fallback, because the sysinfo / DXGI read stayed pinned at
+> ≈235 MiB in the field while Task Manager and nvidia-smi moved. Awaiting the
+> user's build; follows 0.5.5 (`ad7cc9d`, untagged). Remaining (optional):
+> deeper runtime checks against a real GGUF, then live-engine verification;
+> re-verify the "MB of VRAM free" log format (serve emits none in the field).
 
 ## Current state
 
@@ -85,9 +85,20 @@ independent defects: sysinfo 0.40 returns GPU memory in **bytes** but the
 sampler divided once, as if KiB (1024× inflation); and `sparkline` scaled its
 y-axis to the observed maximum, pinning any near-constant memory footprint at
 100% of the chart. The sampler now converts bytes → MiB; `DashCard` gained a
-`scale` field and the memory cards pass total capacity (over-capacity samples
-clamp to the chart top). See **0.5.5 — VRAM units + memory-card chart scale**
-below.
+ `scale` field and the memory cards pass total capacity (over-capacity samples
+ clamp to the chart top). See **0.5.5 — VRAM units + memory-card chart scale**
+ below.
+
+**0.5.6 (this pass) — live VRAM read via nvidia-smi**, written 2026-12-24
+after the user reported the VRAM card stuck at "0.2" in idle, running and
+generating states while Task Manager / nvidia-smi showed the engine's real
+allocations, and the Log tab showed no "MB of VRAM free" lines at all.
+sysinfo 0.40's Windows path re-queries `QueryVideoMemoryInfo` on every
+`Gpus::refresh()` (verified against the 0.40 source on docs.rs), so the freeze
+is a per-process DXGI read anomaly in the field, not crate caching; the fix
+sources GPU memory + utilization from `nvidia-smi` when present (~5 s cadence,
+`CREATE_NO_WINDOW`, MiB / percent), with sysinfo `Gpus` as the fallback for
+non-NVIDIA machines. See **0.5.6 — live VRAM read via nvidia-smi** below.
 
 **Repo:** local git, branch `master`. Commits:
 
@@ -124,14 +135,17 @@ below.
 | `a53cf19` | fix: restore shrink-wrapped log-tab toolbar row (0.5.2) |
 | `f1ba1e2` | fix: centre log-tab toolbar row via allocate_ui_with_layout; widen gap (0.5.3) |
 | `6ee0194` | fix: inset status bar content from window frame (0.5.4) |
-| *(this commit)* | fix: VRAM bytes→MiB + memory-card sparkline scale (0.5.5) |
+| `ad7cc9d` | fix: VRAM bytes→MiB + memory-card sparkline scale (0.5.5) |
+| *(this commit)* | fix: live VRAM / GPU read via nvidia-smi (0.5.6) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.5.5** (VRAM units + memory-card chart scale) — committed
-2026-12-24, awaiting the user's build + confirmation before a tag. `v0.5.4`
-tagged 2026-12-24 (user-approved); `v0.4.0` tagged 2026-12-24 (user-approved);
+**Version:** **0.5.6** (live VRAM read via nvidia-smi) — committed
+2026-12-24, awaiting the user's build + confirmation before a tag. `0.5.5`
+committed 2026-12-24, untagged (the user's build confirmed the units fix);
+`v0.5.4` tagged 2026-12-24 (user-approved); `v0.4.0` tagged 2026-12-24
+(user-approved);
 `v0.2.1` (UI-fix pass) tagged 2026-12-22; `v0.2.0` (Impulse restyle) tagged
 2026-12-20; `v0.1.0` on 2026-12-18.
 
@@ -146,6 +160,47 @@ screenshots). `/.tmp_img/` stays in `.gitignore` as a guard for future scratch.
 **Open:** the repo has **no committed `Cargo.lock`** (never tracked, not
 ignored); the user will add one from their build sandbox for reproducible
  dependency versions.
+
+## 0.5.6 — live VRAM read via nvidia-smi (2026-12-24)
+
+User report after the 0.5.5 build: the VRAM card's figure is correctly scaled
+(0.2 / 11.8 GiB, 235 / 12113 MiB on the RTX 3060) but **stuck at 0.2 in every
+state** — idle, serve running, generating — while Task Manager's "Dedicated GPU
+memory" and nvidia-smi showed the engine's real allocations. The card sub-line
+showed the sysinfo fallback ("235 / 12113 MiB"), and the Log tab contained
+**no** "MB of VRAM free" lines at all, so the telemetry path never fed it.
+
+Diagnosis (static, per AGENTS.md): sysinfo 0.40's Windows backend re-queries
+`IDXGIAdapter3::QueryVideoMemoryInfo(0, LOCAL).CurrentUsage` on every
+`Gpus::refresh()` (checked `src/windows/gpu.rs` + `src/common/gpu.rs` on
+docs.rs — no cache between refreshes), and our sampler refreshes the GPU every
+5 s and drains samples every `logic()` pass with an 80 ms repaint cadence, so
+neither the crate nor the app freezes by design; the pinned value is therefore
+a per-process DXGI read anomaly on this machine (NVML, which nvidia-smi and
+Task Manager use, moves). Rather than fight it, the sampler asks NVML first.
+
+### What changed
+
+- `src/sysstats.rs`: new `nvidia_smi_samples()` — spawns
+  `nvidia-smi --query-gpu=name,utilization.gpu,memory.used,memory.total
+  --format=csv,noheader,nounits` (`CREATE_NO_WINDOW` on Windows) and parses the
+  csv rows into `GpuSample`s (MiB + percent). The 1 Hz sampler refreshes that
+  query on the same ~5 s cadence as the old GPU refresh and uses it while it
+  succeeds; `None` (tool absent / failing / non-NVIDIA) falls back to the
+  existing sysinfo `Gpus` path untouched. GPU % (`usage_pct`) rides the same
+  source, so the GPU card goes live too.
+- No changes in `app.rs`: the VRAM / GPU cards, the VRAM sparkline + scale,
+  the card sub-line and the status-bar `vram u/t MiB` readout all consume
+  `GpuSample`, so they all follow automatically.
+
+Version 0.5.5 → 0.5.6; `CHANGELOG.md` entry added. Verification here is static
+review only (no builds in this workspace, per AGENTS.md); awaiting the user's
+build.
+
+**Open / follow-ups:** rustingstrata `serve` emitted no "MB of VRAM free" line
+in the field, so `telemetry.rs`'s VRAM parser stays dormant — per AGENTS.md,
+re-verify the log formats against the newer engine release and wire the parser
+back up if the line exists under a new shape.
 
 ## 0.5.5 — VRAM units + memory-card chart scale (2026-12-24)
 

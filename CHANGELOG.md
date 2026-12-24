@@ -3,6 +3,21 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.5.6] - 2026-12-24
+
+### Fixed
+- **The VRAM / GPU cards no longer freeze at their first sample on Windows.**
+  The sysinfo-backed GPU read (`DXGI QueryVideoMemoryInfo` → `CurrentUsage`)
+  stayed pinned at its startup value in the field — the card showed 0.2 GiB
+  while idle, running and generating — even though Task Manager and nvidia-smi
+  tracked the engine's real allocations. The sampler now prefers `nvidia-smi`
+  (`name,utilization.gpu,memory.used,memory.total`, csv in MiB / percent,
+  `CREATE_NO_WINDOW`, ~5 s cadence) whenever the tool is present and succeeds,
+  and falls back to sysinfo `Gpus` otherwise (non-NVIDIA machines keep the
+  0.5.5 path). The VRAM figure, its sub-line and sparkline, the GPU
+  utilization card and the status-bar VRAM readout all consume the same
+  `GpuSample`, so they go live together.
+
 ## [0.5.5] - 2026-12-24
 
 ### Fixed
