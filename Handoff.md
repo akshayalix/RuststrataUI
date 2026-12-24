@@ -6,8 +6,11 @@
 > `Align::Center` (0.5.2's `ui.horizontal` top-aligned the checkbox square
 > against the button; 0.5.1's `with_layout` over-expanded and starved the log
 > frame) plus a wider autoscroll → Clear gap; the 0.5.1 "TERMINAL" → "LOG"
-> rename stands. Awaiting the user's 0.5.3 build. Remaining (optional): deeper
-> runtime checks against a real GGUF, then live-engine verification.
+> rename stands. The user confirmed the 0.5.3 build on 2026-12-24 — toolbar
+> centerline, wider autoscroll → Clear gap and the Log rename all verified on
+> screen; `v0.5.3` is not tagged yet, pending their go-ahead. Remaining
+> (optional): deeper runtime checks against a real GGUF, then live-engine
+> verification.
 
 ## Current state
 
