@@ -3,6 +3,24 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.5.5] - 2026-12-24
+
+### Fixed
+- **VRAM readings are no longer inflated 1024×.** sysinfo 0.40 reports GPU
+  memory in **bytes** (its own example prints `used / 1_000` as KB), but the
+  sampler divided the raw value by 1024 once, as if it were KiB — the
+  dashboard showed "235.6 / 12113.0 GiB" on a 12 GB RTX 3060 (true: ≈235 MiB
+  of ≈11.8 GiB), and the card sub-line and status-bar VRAM readout inherited
+  the same factor. `sysstats.rs` now converts bytes → MiB explicitly.
+- **The VRAM sparkline no longer renders as a solid block pinned to the top.**
+  The sparkline scaled its y-axis to the observed maximum, so a steady, low
+  VRAM footprint (~2% of capacity) sat at 100% of the chart and the area fill
+  became an opaque slab. `DashCard` gained a `scale` field: the memory cards
+  (VRAM, System RAM) scale to the device's total capacity, so fill height
+  equals the fraction of memory actually in use, and over-capacity samples
+  clamp to the chart top. Activity cards (Speed, GPU, CPU) keep the
+  observed-maximum scaling.
+
 ## [0.5.4] - 2026-12-24
 
 ### Changed

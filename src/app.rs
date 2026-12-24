@@ -902,6 +902,7 @@ impl App {
                     ("prefill avg".to_string(), tok_s0(mean(&prefill_hist))),
                 ],
                 series: Vec::new(),
+                scale: None,
             },
             DashCard {
                 title: "Speed",
@@ -920,6 +921,7 @@ impl App {
                 }),
                 rows: Vec::new(),
                 series: decode_hist,
+                scale: None,
             },
             DashCard {
                 title: "GPU",
@@ -936,6 +938,7 @@ impl App {
                 ),
                 rows: Vec::new(),
                 series: gpu_hist,
+                scale: None,
             },
             DashCard {
                 title: "VRAM",
@@ -961,6 +964,10 @@ impl App {
                 }),
                 rows: Vec::new(),
                 series: vram_hist,
+                // Chart y-top = total capacity, so the fill height is the true
+                // VRAM fraction (e.g. 235 MiB of 11.8 GiB reads as ~2%, not a
+                // full block pinned to the top).
+                scale: gpu.and_then(|g| g.total_mib).map(|t| t as f32 / 1024.0),
             },
             DashCard {
                 title: "CPU",
@@ -975,6 +982,7 @@ impl App {
                 sub: Some("system load".to_string()),
                 rows: Vec::new(),
                 series: cpu_hist,
+                scale: None,
             },
             DashCard {
                 title: "System RAM",
@@ -995,6 +1003,11 @@ impl App {
                 }),
                 rows: Vec::new(),
                 series: ram_hist,
+                // Same rule as the VRAM card: fill height = fraction of RAM.
+                scale: self
+                    .sys_sample
+                    .as_ref()
+                    .map(|s| s.ram_total_mib as f32 / 1024.0),
             },
         ];
 
@@ -1205,6 +1218,11 @@ struct DashCard {
     rows: Vec<(String, String)>,
     /// Sparkline samples; empty means "no chart".
     series: Vec<f32>,
+    /// Fixed y-axis top for the sparkline, in the same units as `series`
+    /// (the memory cards pass the device's total capacity). `None` scales to
+    /// the observed maximum -- right for load curves, but it pins a steady
+    /// memory footprint at the chart top (0.5.5 fix).
+    scale: Option<f32>,
 }
 
 /// Paint one dashboard card into `rect`.
@@ -1282,14 +1300,19 @@ fn dash_card(ui: &mut egui::Ui, rect: egui::Rect, card: &DashCard) {
         let chart_h = (inner.bottom() - child.cursor().min.y).max(28.0);
         let (chart_rect, _) =
             child.allocate_exact_size(egui::vec2(inner.width(), chart_h), egui::Sense::hover());
-        sparkline(child.painter(), chart_rect, &card.series);
+        sparkline(child.painter(), chart_rect, &card.series, card.scale);
     }
 }
 
 /// A sparkline: baseline hairline, translucent accent area under the curve, the
 /// curve itself and a dot on the newest sample. Pure `Painter` work, so it
 /// costs nothing in the layout.
-fn sparkline(painter: &egui::Painter, rect: egui::Rect, values: &[f32]) {
+fn sparkline(
+    painter: &egui::Painter,
+    rect: egui::Rect,
+    values: &[f32],
+    scale: Option<f32>,
+) {
     painter.hline(
         rect.x_range(),
         rect.bottom(),
@@ -1306,11 +1329,17 @@ fn sparkline(painter: &egui::Painter, rect: egui::Rect, values: &[f32]) {
         return;
     }
     let n = values.len();
-    let max = values.iter().fold(0.0f32, |m, v| m.max(*v)).max(1.0);
+    // A fixed scale (a memory card's total capacity) wins over the observed
+    // maximum; points are clamped so an over-capacity sample (shared-memory
+    // spill) cannot paint above the chart.
+    let max = scale
+        .filter(|s| *s > 0.0)
+        .unwrap_or_else(|| values.iter().fold(0.0f32, |m, v| m.max(*v)).max(1.0));
     let pts: Vec<egui::Pos2> = (0..n)
         .map(|i| {
             let x = rect.left() + (i as f32 / (n - 1) as f32) * rect.width();
-            let y = rect.bottom() - 2.0 - (values[i] / max) * (rect.height() - 6.0);
+            let frac = (values[i] / max).clamp(0.0, 1.0);
+            let y = rect.bottom() - 2.0 - frac * (rect.height() - 6.0);
             egui::pos2(x, y)
         })
         .collect();

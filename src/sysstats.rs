@@ -56,8 +56,12 @@ pub fn spawn_sampler() -> Receiver<SysSample> {
                 for gpu in g.iter() {
                     gpu_samples.push(GpuSample {
                         name: gpu.model().unwrap_or("GPU").to_string(),
-                        used_mib: gpu.used_memory().map(|kib| kib / 1024),
-                        total_mib: gpu.total_memory().map(|kib| kib / 1024),
+                        // sysinfo reports GPU memory in **bytes** (its own
+                        // example prints `used / 1_000` as KB), so bytes -> MiB
+                        // needs two shifts; treating the raw value as KiB
+                        // inflated every VRAM figure by 1024x (0.5.5 fix).
+                        used_mib: gpu.used_memory().map(|b| b / 1024 / 1024),
+                        total_mib: gpu.total_memory().map(|b| b / 1024 / 1024),
                         usage_pct: gpu.usage(),
                     });
                 }

@@ -1,14 +1,14 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-24 — **0.5.4**: the status
-> bar panel gained a `Margin::symmetric(7, 0)` inner margin so the IDLE group
-> and the right-hand version readout no longer sit flush against the window
-> frame (user request; matches the top bar's inset). Follows the tagged 0.5.3
-> (Log-tab toolbar centreline + wider gap, "TERMINAL" → "LOG" rename). The
-> user confirmed the 0.5.4 build on 2026-12-24 (status-bar inset verified on
-> screen) and approved tagging: **`v0.5.4` is tagged**. Remaining (optional):
-> deeper runtime checks against a real GGUF, then live-engine verification.
+> commit** (see `AGENTS.md`). Last updated: 2026-12-24 — **0.5.5**: the
+> dashboard's VRAM readings were inflated 1024× (sysinfo reports GPU memory in
+> bytes; `sysstats.rs` divided once, as if KiB) and the VRAM sparkline pinned
+> a steady ~2%-of-capacity footprint to the chart top as a solid block; the
+> sampler now converts bytes → MiB and the memory cards (VRAM, System RAM)
+> scale their chart to total capacity. Awaiting the user's build; follows the
+> tagged 0.5.4. Remaining (optional): deeper runtime checks against a real
+> GGUF, then live-engine verification.
 
 ## Current state
 
@@ -77,6 +77,18 @@ the user asked to drop the Dashboard's "serve /metrics (raw)" and "serve
 dependency (last use). Engine-log hints + the Terminal raw log remain the
 telemetry surfaces. See **0.5.0 raw serve metrics** below.
 
+**0.5.5 (this pass) — VRAM units + memory-card chart scale**, written
+2026-12-24 after the user's dashboard screenshot: the VRAM card read
+"235.6 / 12113.0 GiB" on a 12 GB RTX 3060 and its sparkline was a solid block
+pinned to the top, while the GPU / CPU / System-RAM charts looked right. Two
+independent defects: sysinfo 0.40 returns GPU memory in **bytes** but the
+sampler divided once, as if KiB (1024× inflation); and `sparkline` scaled its
+y-axis to the observed maximum, pinning any near-constant memory footprint at
+100% of the chart. The sampler now converts bytes → MiB; `DashCard` gained a
+`scale` field and the memory cards pass total capacity (over-capacity samples
+clamp to the chart top). See **0.5.5 — VRAM units + memory-card chart scale**
+below.
+
 **Repo:** local git, branch `master`. Commits:
 
 | Commit | What |
@@ -107,15 +119,21 @@ telemetry surfaces. See **0.5.0 raw serve metrics** below.
 | `47e25ef` | docs: record the clean 0.4.0 build + user confirmation |
 | `5530a24` | docs: tag `v0.4.0` (user-approved) |
 | `9c84856` | fix: remove mis-anchored brand pulse from top bar (0.4.1) |
-| *(this commit)* | feat: remove raw serve metrics panels + HTTP poll chain (0.5.0) |
+| `f41079d` | feat: remove raw serve metrics panels + HTTP poll chain (0.5.0) |
+| `eaa0435` | fix: center log-tab toolbar controls; rename Terminal section to Log (0.5.1) |
+| `a53cf19` | fix: restore shrink-wrapped log-tab toolbar row (0.5.2) |
+| `f1ba1e2` | fix: centre log-tab toolbar row via allocate_ui_with_layout; widen gap (0.5.3) |
+| `6ee0194` | fix: inset status bar content from window frame (0.5.4) |
+| *(this commit)* | fix: VRAM bytes→MiB + memory-card sparkline scale (0.5.5) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.5.0** (raw serve metrics removed) — committed 2026-12-24,
-awaiting the user's build + confirmation before a tag. `v0.4.0` tagged
-2026-12-24 (user-approved); `v0.2.1` (UI-fix pass) tagged 2026-12-22;
-`v0.2.0` (Impulse restyle) tagged 2026-12-20; `v0.1.0` on 2026-12-18.
+**Version:** **0.5.5** (VRAM units + memory-card chart scale) — committed
+2026-12-24, awaiting the user's build + confirmation before a tag. `v0.5.4`
+tagged 2026-12-24 (user-approved); `v0.4.0` tagged 2026-12-24 (user-approved);
+`v0.2.1` (UI-fix pass) tagged 2026-12-22; `v0.2.0` (Impulse restyle) tagged
+2026-12-20; `v0.1.0` on 2026-12-18.
 
 **Workspace:** cleaned 2026-12-22 at the user's request. Deleted the gitignored
 scratch `.tmp_img/` (session helper scripts, fetched egui sources, screenshot
@@ -128,6 +146,35 @@ screenshots). `/.tmp_img/` stays in `.gitignore` as a guard for future scratch.
 **Open:** the repo has **no committed `Cargo.lock`** (never tracked, not
 ignored); the user will add one from their build sandbox for reproducible
  dependency versions.
+
+## 0.5.5 — VRAM units + memory-card chart scale (2026-12-24)
+
+User screenshot (dashboard): the VRAM card read **235.6 / 12113.0 GiB** with
+the sub-line "241208 / 12403712 MiB" on an **NVIDIA GeForce RTX 3060** (12 GB),
+and its sparkline was a solid accent-tinted block pinned to the chart top while
+the GPU / CPU / System-RAM charts looked right. Two independent defects:
+
+1. **Units — a 1024× inflation.** `sysinfo` 0.40's `Gpu::used_memory()` /
+   `Gpu::total_memory()` return **bytes**: the crate's own `simple.rs` example
+   prints `used / 1_000` as KB (verified on docs.rs, per AGENTS.md's
+   docs-first rule). `src/sysstats.rs` divided the raw value by 1024 once, as
+   if it were KiB, so `used_mib` / `total_mib` carried a 1024× factor into the
+   card figure, the card sub-line and the status-bar `vram u/t MiB` readout.
+   True values behind the screenshot: ≈235 MiB used of ≈11.8 GiB total. The
+   sampler now converts bytes → MiB (`/ 1024 / 1024`).
+2. **Chart scale.** `sparkline` normalised its y-axis to the observed maximum
+   of the series. A model-resident VRAM footprint is near-constant, so the
+   whole curve sat at 100% of the chart and the column-based area fill became
+   an opaque slab — the "broken graph" look. `DashCard` gained a
+   `scale: Option<f32>` field: the memory cards (VRAM, System RAM) pass the
+   device's total capacity, so fill height = the true fraction of memory in
+   use (VRAM ≈2% here), and samples above capacity (shared-memory spill) are
+   clamped to the chart top. Activity cards (Speed, GPU %, CPU %) keep the
+   observed-maximum scaling the user confirmed correct on 0.5.4.
+
+Version 0.5.4 → 0.5.5; `CHANGELOG.md` entry added. Verification here is static
+review only (no builds in this workspace, per AGENTS.md); awaiting the user's
+build.
 
 ## 0.5.0 — raw serve metrics removed (2026-12-24)
 
