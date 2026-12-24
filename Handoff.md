@@ -1,13 +1,11 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-24 — **0.4.0 serve-only
-> command** written at the user's request: the top-bar serve/chat selector and
-> the `chat` stdin box are gone; `serve` is the fixed default command.
-> User-confirmed 2026-12-24: 0.4.0 builds clean (0 errors, 0 warnings) and
-> the `v0.4.0` tag was approved and cut the same day.
-> Remaining (optional): deeper runtime checks against a real GGUF, then
-> live-engine verification.
+> commit** (see `AGENTS.md`). Last updated: 2026-12-24 — **0.4.1**: removed
+> the mis-anchored brand-pulse caret the user reported as a top-bar artifact
+> (0.4.0's serve-only command landed, built clean and `v0.4.0` was tagged the
+> same day). Awaiting the user's 0.4.1 build. Remaining (optional): deeper
+> runtime checks against a real GGUF, then live-engine verification.
 
 ## Current state
 
@@ -60,6 +58,14 @@ the Terminal tab were removed, and `serve` became the fixed default command
 dropped; older settings files still load (serde ignores unknown fields). See
 **0.4.0 serve-only command** below.
 
+**0.4.1 (this pass) — top-bar pulse artifact**, written 2026-12-24 after the
+user's screenshot of a stray caret in the top bar: `paint_pulse` painted the
+brand ECG beat at the content cursor (a quarter of the bar's width, mid-bar)
+instead of the bottom hairline — the deferred "pulse placement" polish from
+the 0.2.0 open list. The pulse was removed (the bar already ends in the panel
+separator hairline); `ACCENT_EDGE` stays as a reserved token. See
+**0.4.1 pulse artifact** below.
+
 **Repo:** local git, branch `master`. Commits:
 
 | Commit | What |
@@ -88,16 +94,16 @@ dropped; older settings files still load (serde ignores unknown fields). See
 | `cd44913` | feat: remove serve/chat selector; serve is the only command (0.4.0) |
 | `d21160c` | fix: drop dead stdin machinery from runner (0.4.0, warning-free) |
 | `47e25ef` | docs: record the clean 0.4.0 build + user confirmation |
-| *(this commit)* | docs: tag `v0.4.0` (user-approved) |
+| `5530a24` | docs: tag `v0.4.0` (user-approved) |
+| *(this commit)* | fix: remove mis-anchored brand pulse from top bar (0.4.1) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.4.0** (serve-only command) — tagged 2026-12-24
-(user-approved) after the user's clean-build confirmation. `v0.2.1` (UI-fix
-pass) tagged
-2026-12-22; `v0.2.0` (Impulse restyle) tagged 2026-12-20; `v0.1.0` on
-2026-12-18.
+**Version:** **0.4.1** (pulse artifact fix) — committed 2026-12-24, awaiting
+the user's build + confirmation before a tag. `v0.4.0` tagged 2026-12-24
+(user-approved); `v0.2.1` (UI-fix pass) tagged 2026-12-22; `v0.2.0` (Impulse
+restyle) tagged 2026-12-20; `v0.1.0` on 2026-12-18.
 
 **Workspace:** cleaned 2026-12-22 at the user's request. Deleted the gitignored
 scratch `.tmp_img/` (session helper scripts, fetched egui sources, screenshot
@@ -110,6 +116,17 @@ screenshots). `/.tmp_img/` stays in `.gitignore` as a guard for future scratch.
 **Open:** the repo has **no committed `Cargo.lock`** (never tracked, not
 ignored); the user will add one from their build sandbox for reproducible
  dependency versions.
+
+## 0.4.1 — top-bar pulse artifact (2026-12-24)
+
+User screenshot: a stray accent caret floating in the top bar at a quarter of
+its width (the area they boxed). Root cause: `paint_pulse` anchored the brand
+ECG beat to `ui.cursor().min` — the content baseline — instead of the bar's
+bottom hairline, the deferred "pulse placement" polish from the 0.2.0 open
+list. The bar already ends in the panel separator hairline, so the decorative
+pulse was **removed** rather than left mis-anchored; `color::ACCENT_EDGE`
+stays in `theme.rs` as a reserved token for a future, correctly anchored
+pulse. Version 0.4.0 → 0.4.1; awaiting the user's build.
 
 ## 0.4.0 — serve-only command (2026-12-24)
 

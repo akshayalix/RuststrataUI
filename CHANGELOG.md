@@ -3,6 +3,17 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.4.1] - 2026-12-24
+
+### Removed
+- **The stray brand-pulse caret in the top bar is gone.** `paint_pulse`
+  anchored the ECG beat to the bar's content cursor instead of its bottom
+  hairline, painting it as a floating glyph at a quarter of the bar's width
+  (user-reported artifact). The top bar already ends in the panel separator
+  hairline, so the decorative pulse — deferred polish in the Impulse brief —
+  was removed instead of left mis-anchored. `color::ACCENT_EDGE` stays in the
+  palette for a future, correctly anchored pulse.
+
 ## [0.4.0] - 2026-12-24
 
 ### Removed

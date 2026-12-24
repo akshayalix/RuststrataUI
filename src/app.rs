@@ -498,9 +498,6 @@ impl App {
                 }
             });
         });
-
-        // brand pulse along the bar's bottom edge (§2)
-        paint_pulse(ui);
     }
 
     fn render_sidebar(&mut self, ui: &mut egui::Ui) {
@@ -1190,30 +1187,6 @@ fn square_dot(ui: &mut egui::Ui, size: f32, fill: egui::Color32) {
     let (rect, _) = ui.allocate_exact_size(egui::vec2(size, size), egui::Sense::hover());
     ui.painter()
         .rect_filled(rect, egui::CornerRadius::ZERO, fill);
-}
-
-/// Brand pulse: a faint accent baseline with a small ECG beat, painted along
-/// the top bar's bottom edge (§2).
-fn paint_pulse(ui: &egui::Ui) {
-    let painter = ui.painter();
-    let origin = ui.cursor().min;
-    let width = ui.available_width();
-    // Mirror the sparkline's proven `rect.x_range()` / `rect.bottom()` pattern.
-    let rect = egui::Rect::from_min_size(origin, egui::vec2(width, 0.0));
-    painter.hline(
-        rect.x_range(),
-        rect.bottom(),
-        egui::Stroke::new(1.0, color::ACCENT_EDGE),
-    );
-    let scale = 2.0;
-    let bx = origin.x + width * 0.25;
-    let pts = vec![
-        egui::pos2(bx, origin.y),
-        egui::pos2(bx + 2.6 * scale, origin.y - 4.0 * scale),
-        egui::pos2(bx + 5.4 * scale, origin.y + 4.4 * scale),
-        egui::pos2(bx + 7.4 * scale, origin.y),
-    ];
-    painter.line(pts, egui::Stroke::new(1.5, color::ACCENT));
 }
 
 /// Recessed (sunken) hairline frame for terminals, code and the command
