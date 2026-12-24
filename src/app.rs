@@ -381,7 +381,10 @@ impl eframe::App for App {
                 egui::Frame::NONE
                     .fill(color::PANEL_FILL)
                     .corner_radius(egui::CornerRadius::ZERO)
-                    .inner_margin(egui::Margin::same(0)),
+                    // Horizontal inset so the IDLE dot and the version readout
+                    // don't sit flush against the window frame (0.5.4); the
+                    // top bar uses the same 7px so both bars share the edge.
+                    .inner_margin(egui::Margin::symmetric(7, 0)),
             )
             .show(ui, |ui| self.render_status_bar(ui));
 

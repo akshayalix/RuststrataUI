@@ -1,15 +1,13 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-24 — **0.5.3**: the Log-tab
-> toolbar row is now `allocate_ui_with_layout` at a fixed height with
-> `Align::Center` (0.5.2's `ui.horizontal` top-aligned the checkbox square
-> against the button; 0.5.1's `with_layout` over-expanded and starved the log
-> frame) plus a wider autoscroll → Clear gap; the 0.5.1 "TERMINAL" → "LOG"
-> rename stands. The user confirmed the 0.5.3 build on 2026-12-24 — toolbar
-> centerline, wider autoscroll → Clear gap and the Log rename all verified on
-> screen — and approved tagging: **`v0.5.3` is tagged**. Remaining (optional):
-> deeper runtime checks against a real GGUF, then live-engine verification.
+> commit** (see `AGENTS.md`). Last updated: 2026-12-24 — **0.5.4**: the status
+> bar panel gained a `Margin::symmetric(7, 0)` inner margin so the IDLE group
+> and the right-hand version readout no longer sit flush against the window
+> frame (user request; matches the top bar's inset). Follows the tagged 0.5.3
+> (Log-tab toolbar centreline + wider gap, "TERMINAL" → "LOG" rename). Awaiting
+> the user's 0.5.4 build. Remaining (optional): deeper runtime checks against
+> a real GGUF, then live-engine verification.
 
 ## Current state
 

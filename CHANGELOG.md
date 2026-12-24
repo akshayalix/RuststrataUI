@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.5.4] - 2026-12-24
+
+### Changed
+- **The status bar no longer runs flush to the window frame.** Its panel
+  inner margin was `same(0)`, so the left status group (dot + IDLE) started at
+  x=0 and the right `ruststrataui vX` readout ended at the last pixel (user
+  screenshot). The bar now uses `Margin::symmetric(7, 0)` — the top bar's
+  horizontal inset — so both bars share the same edge and the two groups keep
+  a few pixels of breathing room from the frame.
+
 ## [0.5.3] - 2026-12-24
 
 ### Fixed
