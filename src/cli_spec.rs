@@ -1,6 +1,7 @@
 //! Declarative specification of the `rust.exe` argument surface for the
-//! subcommands the GUI drives (`chat` and `serve`), transcribed from
-//! `rust.exe <cmd> --help` of rustingstrata 1.8.5.
+//! subcommand the GUI drives (`serve` — the serve/chat selector was removed
+//! and `serve` is the only command), transcribed from `rust.exe <cmd> --help`
+//! of rustingstrata 1.8.5.
 //!
 //! The spec drives both the GUI form (one widget per option) and the exact
 //! argv built at launch time, so the two can never drift apart.
@@ -57,8 +58,6 @@ pub const SECTIONS: &[&str] = &[
     "Thinking",
     "Serving",
 ];
-
-pub const COMMANDS: &[&str] = &["chat", "serve"];
 
 // --- compact constructors -------------------------------------------------
 

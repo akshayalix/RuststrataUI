@@ -1,13 +1,12 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-22 — **0.3.0 settings
-> persistence** written at the user's request: the window reopens at its
-> last-used size and all argument values (model, mmproj, …) survive a restart;
-> also fixes the latent bug where edited argument values were never actually
-> written to `settings.json`. Awaiting the user's build + confirmation before
-> a `v0.3.0` tag. (`v0.2.1` tagged 2026-12-22.) Remaining (optional): deeper
-> runtime checks against a real GGUF, then live-engine verification.
+> commit** (see `AGENTS.md`). Last updated: 2026-12-24 — **0.4.0 serve-only
+> command** written at the user's request: the top-bar serve/chat selector and
+> the `chat` stdin box are gone; `serve` is the fixed default command.
+> Awaiting the user's build + confirmation. (`v0.2.1` tagged 2026-12-22.)
+> Remaining (optional): deeper runtime checks against a real GGUF, then
+> live-engine verification.
 
 ## Current state
 
@@ -52,6 +51,14 @@ state. Edits debounce-save ~0.5 s after the last change; engine start/stop,
 command switch, preset load and `App::on_exit` write immediately. See
 **0.3.0 settings persistence** below.
 
+**0.4.0 (this pass) — serve-only command**, written 2026-12-24 at the user's
+request (with a screenshot of the top-bar selector): the command selector (the
+dropdown offering `serve` / `chat`) and the interactive `chat` stdin box on
+the Terminal tab were removed, and `serve` became the fixed default command
+(`const COMMAND: &str = "serve"` in `src/app.rs`). `Settings.last_command` was
+dropped; older settings files still load (serde ignores unknown fields). See
+**0.4.0 serve-only command** below.
+
 **Repo:** local git, branch `master`. Commits:
 
 | Commit | What |
@@ -76,12 +83,13 @@ command switch, preset load and `App::on_exit` write immediately. See
 | `668a4fe` | docs: record the clean 0.2.1 build + user confirmation |
 | `da782a3` | docs: tag `v0.2.1` (user-approved) |
 | `e156e32` | docs: record the 2026-12-22 workspace cleanup (scratch + Exo 2 removed) |
-| *(this commit)* | feat: persist window size + last-used arguments (0.3.0) |
+| `ff937c4` | feat: persist window size + last-used arguments (0.3.0) |
+| *(this commit)* | feat: remove serve/chat selector; serve is the only command (0.4.0) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.3.0** (settings persistence) — committed 2026-12-22, awaiting
+**Version:** **0.4.0** (serve-only command) — committed 2026-12-24, awaiting
 the user's build + confirmation before a tag. `v0.2.1` (UI-fix pass) tagged
 2026-12-22; `v0.2.0` (Impulse restyle) tagged 2026-12-20; `v0.1.0` on
 2026-12-18.
@@ -97,6 +105,32 @@ screenshots). `/.tmp_img/` stays in `.gitignore` as a guard for future scratch.
 **Open:** the repo has **no committed `Cargo.lock`** (never tracked, not
 ignored); the user will add one from their build sandbox for reproducible
  dependency versions.
+
+## 0.4.0 — serve-only command (2026-12-24)
+
+User request (with a screenshot of the top-bar selector): remove the `serve`
+and `chat` options/command from the selector and make `serve` the default
+command. The selector only ever offered those two subcommands, so the whole
+dropdown is gone and `serve` is fixed at compile time.
+
+### What changed
+
+- `src/app.rs`:
+  - New `const COMMAND: &str = "serve"` — the only subcommand the GUI drives.
+  - Removed the top-bar `ComboBox::from_label("command")` selector and the
+    `App::command` / `App::stdin_text` fields; every `self.command` use now
+    references `COMMAND` (argv build, preset save/load, serve `/metrics` +
+    `/v1/vram` polling, dashboard card sub-line, command preview).
+  - Removed the interactive `chat` stdin box from the Terminal tab.
+  - The dashboard's raw serve-metrics panel is now unconditional (the command
+    is always `serve`).
+- `src/cli_spec.rs`: dropped `COMMANDS`; the module doc now says the GUI
+  drives `serve` only. `specs_for` / `build_argv` keep their signatures (the
+  `chat` fallback arm stays as CLI documentation).
+- `src/settings.rs`: dropped `last_command` (never read or written again;
+  older files with it — and a stale `chat` values map — load fine, serde
+  skips unknown fields).
+- `Cargo.toml`: version 0.3.0 → 0.4.0; `CHANGELOG.md` entry added.
 
 ## 0.3.0 settings persistence (2026-12-22)
 

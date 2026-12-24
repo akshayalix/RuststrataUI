@@ -23,9 +23,13 @@ const MAX_LOG_LINES: usize = 4000;
 
 /// Debounce for the settings.json write: argument edits, engine-path edits and
 /// window resizes mark the settings dirty and land on disk this long after the
-/// last change. Lifecycle events (engine start/stop, command switch, preset
-/// load) and app shutdown (`App::on_exit`) write immediately.
+/// last change. Lifecycle events (engine start/stop, preset load) and app
+/// shutdown (`App::on_exit`) write immediately.
 const SETTINGS_SAVE_DELAY: Duration = Duration::from_millis(500);
+
+/// The only engine subcommand the GUI drives. The serve/chat selector was
+/// removed: `serve` is the default (and only) command, fixed at compile time.
+const COMMAND: &str = "serve";
 
 /// Impulse shell metrics (UI_IMPULSE.md §1.5): header 52, status bar 30.
 const TOP_BAR_HEIGHT: f32 = 52.0;
@@ -64,12 +68,10 @@ const NAV: [(&str, &str); 4] = [
 
 pub struct App {
     settings: Settings,
-    command: String,
     values: BTreeMap<String, BTreeMap<String, ArgValue>>,
     run: Option<EngineRun>,
     logs: Vec<LogLine>,
     autoscroll: bool,
-    stdin_text: String,
     tracker: SpeedTracker,
     sys_rx: crossbeam_channel::Receiver<SysSample>,
     sys_sample: Option<SysSample>,
@@ -94,22 +96,13 @@ pub struct App {
 impl App {
     pub fn new(settings: Settings) -> Self {
         let mut values = settings.values.clone();
-        for c in cli_spec::COMMANDS {
-            values.entry(c.to_string()).or_default();
-        }
-        let command = if cli_spec::COMMANDS.contains(&settings.last_command.as_str()) {
-            settings.last_command.clone()
-        } else {
-            "chat".to_string()
-        };
+        values.entry(COMMAND.to_string()).or_default();
         Self {
             settings,
-            command,
             values,
             run: None,
             logs: Vec::new(),
             autoscroll: true,
-            stdin_text: String::new(),
             tracker: SpeedTracker::new(),
             sys_rx: sysstats::spawn_sampler(),
             sys_sample: None,
@@ -207,8 +200,8 @@ impl App {
             self.push_log(LogKind::Err, self.status.clone());
             return;
         }
-        let vmap = self.values.entry(self.command.clone()).or_default();
-        let argv = cli_spec::build_argv(&self.command, vmap);
+        let vmap = self.values.entry(COMMAND.to_string()).or_default();
+        let argv = cli_spec::build_argv(COMMAND, vmap);
         match EngineRun::spawn(&exe.to_string_lossy(), &argv) {
             Ok(r) => {
                 self.push_log(LogKind::Sys, format!("$ {}", argv.join(" ")));
@@ -252,7 +245,7 @@ impl App {
             .set_directory(dir)
             .add_filter("Preset", &["txt", "preset"]);
         if let Some(path) = dlg.save_file() {
-            let vmap = self.values.entry(self.command.clone()).or_default();
+            let vmap = self.values.entry(COMMAND.to_string()).or_default();
             match cli_spec::write_preset(&path, vmap) {
                 Ok(()) => {
                     self.status = format!("preset saved: {}", path.display());
@@ -270,9 +263,9 @@ impl App {
             .set_directory(dir)
             .add_filter("Preset", &["txt", "preset"]);
         if let Some(path) = dlg.pick_file() {
-            match cli_spec::read_preset(&path) {
+                match cli_spec::read_preset(&path) {
                 Ok(preset) => {
-                    let vmap = self.values.entry(self.command.clone()).or_default();
+                    let vmap = self.values.entry(COMMAND.to_string()).or_default();
                     for (k, v) in preset {
                         vmap.insert(k, v);
                     }
@@ -334,11 +327,11 @@ impl App {
             }
 
             // Poll the serve endpoints once per second while it runs.
-            if self.run.is_some() && self.command == "serve" {
+            if self.run.is_some() {
                 let due = self.metrics_due.unwrap_or_else(Instant::now);
                 if due.elapsed() >= Duration::from_secs(1) {
                     self.metrics_due = Some(Instant::now());
-                    let vmap = self.values.entry(self.command.clone()).or_default();
+                    let vmap = self.values.entry(COMMAND.to_string()).or_default();
                     let addr = cli_spec::serve_addr(vmap);
                     let (tx, rx) = crossbeam_channel::bounded(1);
                     self.metrics_rx = Some(rx);
@@ -469,21 +462,6 @@ impl App {
                     .color(color::TEXT_4),
             );
             ui.add_space(16.0);
-
-            // command selector
-            egui::ComboBox::from_label("command")
-                .selected_text(self.command.clone())
-                .show_ui(ui, |ui| {
-                    for c in cli_spec::COMMANDS {
-                        if ui
-                            .selectable_value(&mut self.command, c.to_string(), *c)
-                            .clicked()
-                        {
-                            self.settings.last_command = self.command.clone();
-                            self.persist_settings();
-                        }
-                    }
-                });
 
             // primary Start / outline Stop, right-aligned
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -659,12 +637,11 @@ impl App {
 
 impl App {
     fn render_run_tab(&mut self, ui: &mut egui::Ui) {
-        let command = self.command.clone();
-        let specs = cli_spec::specs_for(&command);
-        self.values.entry(command.clone()).or_default();
+        let specs = cli_spec::specs_for(COMMAND);
+        self.values.entry(COMMAND.to_string()).or_default();
         let preview = {
-            let v = &self.values[&command];
-            cli_spec::build_argv(&command, v)
+            let v = &self.values[COMMAND];
+            cli_spec::build_argv(COMMAND, v)
         };
 
         // `auto_shrink([false, false])` keeps the area at the panel's full size.
@@ -711,7 +688,7 @@ impl App {
 
         let current = self
             .values
-            .entry(self.command.clone())
+            .entry(COMMAND.to_string())
             .or_default()
             .entry(long.to_string())
             .or_default()
@@ -818,7 +795,7 @@ impl App {
         if next != current {
             *self
                 .values
-                .entry(self.command.clone())
+                .entry(COMMAND.to_string())
                 .or_default()
                 .entry(long.to_string())
                 .or_default() = next;
@@ -854,34 +831,6 @@ impl App {
                     }
                 });
         });
-
-        // Interactive stdin for `chat`.
-        if self.command == "chat" && self.run.is_some() {
-            ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                ui.label(theme::code("/").color(color::ACCENT));
-                let resp = ui.add(
-                    egui::TextEdit::singleline(&mut self.stdin_text)
-                        .hint_text("type a message, Enter or Send to submit"),
-                );
-                let send = ui.button("Send").clicked();
-                let enter =
-                    resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                if send || enter {
-                    let text = std::mem::take(&mut self.stdin_text);
-                    if !text.trim().is_empty() {
-                        self.push_log(LogKind::Sys, format!("» {text}"));
-                        let err = self
-                            .run
-                            .as_mut()
-                            .and_then(|run| run.write_stdin(&text).err());
-                        if let Some(e) = err {
-                            self.push_log(LogKind::Err, format!("stdin: {e}"));
-                        }
-                    }
-                }
-            });
-        }
     }
 
     /// Dashboard: a responsive grid of hairline cards (Impulse §2 "stat card"),
@@ -925,7 +874,7 @@ impl App {
         // --- model / run facts ----------------------------------------------
         let model = self
             .values
-            .get(&self.command)
+            .get(COMMAND)
             .and_then(|m| m.get("model"))
             .and_then(|v| match v {
                 ArgValue::Val(s) => Some(s.as_str()),
@@ -943,7 +892,7 @@ impl App {
             .unwrap_or_else(|| "(no model set)".to_string());
         let ctx_val = self
             .values
-            .get(&self.command)
+            .get(COMMAND)
             .and_then(|m| m.get("ctx"))
             .and_then(|v| match v {
                 ArgValue::Val(s) => Some(s.as_str()),
@@ -969,8 +918,8 @@ impl App {
                 figure: None,
                 heading: Some(model_name),
                 sub: Some(match &uptime {
-                    Some(u) => format!("{} · engine {} · {}", self.command, engine, u),
-                    None => format!("{} · engine {}", self.command, engine),
+                    Some(u) => format!("{COMMAND} · engine {engine} · {u}"),
+                    None => format!("{COMMAND} · engine {engine}"),
                 }),
                 rows: vec![
                     ("context".to_string(), ctx_val.to_string()),
@@ -1134,24 +1083,22 @@ impl App {
                 }
 
                 // --- structured serve metrics (raw until the schema is confirmed)
-                if self.command == "serve" {
-                    for (title, body) in [
-                        ("/metrics", self.serve_metrics.as_ref()),
-                        ("/v1/vram", self.serve_vram.as_ref()),
-                    ] {
-                        ui.add_space(12.0);
-                        ui.label(theme::group(format!("serve {title} (raw)")));
-                        ui.add_space(4.0);
-                        let text = body
-                            .cloned()
-                            .unwrap_or_else(|| "(no data yet — start serve)".to_string());
-                        recessed_frame(ui, |ui| {
-                            ui.set_max_height(150.0);
-                            egui::ScrollArea::vertical().show(ui, |ui| {
-                                ui.label(theme::code(text));
-                            });
+                for (title, body) in [
+                    ("/metrics", self.serve_metrics.as_ref()),
+                    ("/v1/vram", self.serve_vram.as_ref()),
+                ] {
+                    ui.add_space(12.0);
+                    ui.label(theme::group(format!("serve {title} (raw)")));
+                    ui.add_space(4.0);
+                    let text = body
+                        .cloned()
+                        .unwrap_or_else(|| "(no data yet — start serve)".to_string());
+                    recessed_frame(ui, |ui| {
+                        ui.set_max_height(150.0);
+                        egui::ScrollArea::vertical().show(ui, |ui| {
+                            ui.label(theme::code(text));
                         });
-                    }
+                    });
                 }
             });
     }

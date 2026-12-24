@@ -3,6 +3,18 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.4.0] - 2026-12-24
+
+### Removed
+- **Command selector gone; `serve` is the only command.** The top-bar dropdown
+  that switched between the engine's `chat` and `serve` subcommands was removed
+  at the user's request, along with the interactive `chat` stdin box on the
+  Terminal tab. The GUI now always drives `rust.exe serve` (compile-time
+  constant `COMMAND` in `src/app.rs`).
+- `settings.json` no longer stores `last_command`. Older settings files that
+  still contain it (plus a stale `chat` values map) load unchanged — serde
+  ignores unknown fields — it is simply never read or written again.
+
 ## [0.3.0] - 2026-12-22
 
 ### Added

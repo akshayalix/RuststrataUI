@@ -1,4 +1,4 @@
-//! Persistent app settings (engine path, last command, per-command argument values).
+//! Persistent app settings (engine path, per-command argument values).
 //!
 //! Stored as JSON at `%APPDATA%\ruststrata-ui\settings.json`.
 
@@ -17,9 +17,9 @@ use crate::cli_spec::ArgValue;
 pub struct Settings {
     /// Path to rust.exe. Empty means "next to the GUI executable".
     pub engine_path: String,
-    /// Last selected subcommand ("chat" or "serve").
-    pub last_command: String,
     /// Per-subcommand argument values, keyed by long flag name.
+    /// (The GUI only drives `serve` now; a stale `chat` map or `last_command`
+    /// field in older files is ignored — serde skips unknown fields.)
     pub values: BTreeMap<String, BTreeMap<String, ArgValue>>,
     /// Last used window inner size in egui points, `[width, height]`.
     /// Captured only while the window is in its normal state (not maximized,
