@@ -1,11 +1,12 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-24 — **0.4.1**: removed
-> the mis-anchored brand-pulse caret the user reported as a top-bar artifact
-> (0.4.0's serve-only command landed, built clean and `v0.4.0` was tagged the
-> same day). Awaiting the user's 0.4.1 build. Remaining (optional): deeper
-> runtime checks against a real GGUF, then live-engine verification.
+> commit** (see `AGENTS.md`). Last updated: 2026-12-24 — **0.5.0**: raw
+> `serve /metrics` + `/v1/vram` dashboard panels and their HTTP polling chain
+> removed at the user's request (0.4.1 dropped the stray pulse caret; 0.4.0's
+> serve-only command was tagged `v0.4.0` the same day). Awaiting the user's
+> 0.5.0 build. Remaining (optional): deeper runtime checks against a real
+> GGUF, then live-engine verification.
 
 ## Current state
 
@@ -66,6 +67,14 @@ the 0.2.0 open list. The pulse was removed (the bar already ends in the panel
 separator hairline); `ACCENT_EDGE` stays as a reserved token. See
 **0.4.1 pulse artifact** below.
 
+**0.5.0 (this pass) — raw serve metrics removed**, written 2026-12-24 after
+the user asked to drop the Dashboard's "serve /metrics (raw)" and "serve
+/v1/vram (raw)" sections. The whole feeding chain went with them: the 1 Hz
+`telemetry::fetch_serve_metrics` poll, the `metrics_rx` / `serve_metrics` /
+`serve_vram` / `metrics_due` fields, `cli_spec::serve_addr` and the `ureq`
+dependency (last use). Engine-log hints + the Terminal raw log remain the
+telemetry surfaces. See **0.5.0 raw serve metrics** below.
+
 **Repo:** local git, branch `master`. Commits:
 
 | Commit | What |
@@ -95,15 +104,16 @@ separator hairline); `ACCENT_EDGE` stays as a reserved token. See
 | `d21160c` | fix: drop dead stdin machinery from runner (0.4.0, warning-free) |
 | `47e25ef` | docs: record the clean 0.4.0 build + user confirmation |
 | `5530a24` | docs: tag `v0.4.0` (user-approved) |
-| *(this commit)* | fix: remove mis-anchored brand pulse from top bar (0.4.1) |
+| `9c84856` | fix: remove mis-anchored brand pulse from top bar (0.4.1) |
+| *(this commit)* | feat: remove raw serve metrics panels + HTTP poll chain (0.5.0) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.4.1** (pulse artifact fix) — committed 2026-12-24, awaiting
-the user's build + confirmation before a tag. `v0.4.0` tagged 2026-12-24
-(user-approved); `v0.2.1` (UI-fix pass) tagged 2026-12-22; `v0.2.0` (Impulse
-restyle) tagged 2026-12-20; `v0.1.0` on 2026-12-18.
+**Version:** **0.5.0** (raw serve metrics removed) — committed 2026-12-24,
+awaiting the user's build + confirmation before a tag. `v0.4.0` tagged
+2026-12-24 (user-approved); `v0.2.1` (UI-fix pass) tagged 2026-12-22;
+`v0.2.0` (Impulse restyle) tagged 2026-12-20; `v0.1.0` on 2026-12-18.
 
 **Workspace:** cleaned 2026-12-22 at the user's request. Deleted the gitignored
 scratch `.tmp_img/` (session helper scripts, fetched egui sources, screenshot
@@ -116,6 +126,27 @@ screenshots). `/.tmp_img/` stays in `.gitignore` as a guard for future scratch.
 **Open:** the repo has **no committed `Cargo.lock`** (never tracked, not
 ignored); the user will add one from their build sandbox for reproducible
  dependency versions.
+
+## 0.5.0 — raw serve metrics removed (2026-12-24)
+
+User request: drop the Dashboard's "serve /metrics (raw)" and "serve
+/v1/vram (raw)" panels. The panels were fed by a 1 Hz poll of the engine's
+HTTP endpoints, so the whole chain was removed to keep the build
+warning-free and the app quiet:
+
+- `src/app.rs`: dashboard panel block; `metrics_rx` / `serve_metrics` /
+  `serve_vram` / `metrics_due` fields; the `poll()` fetch thread +
+  `try_recv` merge; the `metrics_due` seed on start and the resets on exit.
+- `src/telemetry.rs`: `fetch_serve_metrics` (the serve HTTP section) and the
+  module doc's polling clause.
+- `src/cli_spec.rs`: `serve_addr` (only the poll read the listen address).
+- `Cargo.toml`: `ureq` dependency dropped (last use). Note: `AGENTS.md`'s
+  stack line still lists `ureq 3` and the project context still mentions the
+  `/metrics` + `/v1/vram` endpoints — stale since this pass; update on
+  request.
+
+The Dashboard keeps the engine-reported hint line (VRAM free / RAM reserved /
+tok/s scraped from the engine's own logs) and the raw Terminal log.
 
 ## 0.4.1 — top-bar pulse artifact (2026-12-24)
 

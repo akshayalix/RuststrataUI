@@ -1,6 +1,6 @@
 [package]
 name = "ruststrata-ui"
-version = "0.4.1"
+version = "0.5.0"
 edition = "2024"
 rust-version = "1.95"
 description = "Native GUI front-end for the rustingstrata (rust.exe) inference engine CLI"
@@ -17,7 +17,6 @@ anyhow = "1"
 crossbeam-channel = "0.5"
 regex = "1"
 dirs = "6"
-ureq = "3"
 
 [profile.release]
 lto = true

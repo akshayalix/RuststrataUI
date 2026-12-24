@@ -239,14 +239,6 @@ pub fn build_argv(command: &str, values: &BTreeMap<String, ArgValue>) -> Vec<Str
     argv
 }
 
-/// Read the serve listen address (for /metrics polling); default 127.0.0.1:8080.
-pub fn serve_addr(values: &BTreeMap<String, ArgValue>) -> String {
-    match values.get("addr") {
-        Some(ArgValue::Val(s)) if !s.trim().is_empty() => s.trim().to_string(),
-        _ => "127.0.0.1:8080".to_string(),
-    }
-}
-
 // --- preset files (the engine's own `--preset` format) ---------------------
 
 /// Write the current form as a `name = value` preset file the engine can also read.

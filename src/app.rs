@@ -77,10 +77,6 @@ pub struct App {
     sys_sample: Option<SysSample>,
     /// Rolling CPU / RAM / VRAM samples for the dashboard sparklines.
     sys_history: VecDeque<SysSample>,
-    metrics_rx: Option<crossbeam_channel::Receiver<Option<(Option<String>, Option<String>)>>>,
-    serve_metrics: Option<String>,
-    serve_vram: Option<String>,
-    metrics_due: Option<Instant>,
     tab: usize,
     status: String,
     engine_version: Option<String>,
@@ -107,10 +103,6 @@ impl App {
             sys_rx: sysstats::spawn_sampler(),
             sys_sample: None,
             sys_history: VecDeque::with_capacity(HISTORY_LEN),
-            metrics_rx: None,
-            serve_metrics: None,
-            serve_vram: None,
-            metrics_due: None,
             tab: 0,
             status: "idle".to_string(),
             engine_version: None,
@@ -207,7 +199,6 @@ impl App {
                 self.push_log(LogKind::Sys, format!("$ {}", argv.join(" ")));
                 self.tracker.reset();
                 self.status = format!("running (pid {})", r.pid);
-                self.metrics_due = Some(Instant::now());
                 self.run = Some(r);
                 self.persist_settings();
             }
@@ -314,9 +305,6 @@ impl App {
                         };
                         self.push_log(LogKind::Sys, self.status.clone());
                         self.run = None;
-                        self.serve_metrics = None;
-                        self.serve_vram = None;
-                        self.metrics_due = None;
                         self.persist_settings();
                         repaint = true;
                     }
@@ -325,34 +313,6 @@ impl App {
             if self.run.is_some() {
                 repaint = true;
             }
-
-            // Poll the serve endpoints once per second while it runs.
-            if self.run.is_some() {
-                let due = self.metrics_due.unwrap_or_else(Instant::now);
-                if due.elapsed() >= Duration::from_secs(1) {
-                    self.metrics_due = Some(Instant::now());
-                    let vmap = self.values.entry(COMMAND.to_string()).or_default();
-                    let addr = cli_spec::serve_addr(vmap);
-                    let (tx, rx) = crossbeam_channel::bounded(1);
-                    self.metrics_rx = Some(rx);
-                    std::thread::spawn(move || {
-                        let (m, v) = telemetry::fetch_serve_metrics(&addr);
-                        let _ = tx.send(Some((m, v)));
-                    });
-                }
-            }
-        }
-
-        if let Some((m, v)) = self
-            .metrics_rx
-            .as_ref()
-            .and_then(|rx| rx.try_recv().ok())
-            .flatten()
-        {
-            self.serve_metrics = m;
-            self.serve_vram = v;
-            self.metrics_rx = None;
-            repaint = true;
         }
 
         while let Ok(s) = self.sys_rx.try_recv() {
@@ -1079,24 +1039,6 @@ impl App {
                     );
                 }
 
-                // --- structured serve metrics (raw until the schema is confirmed)
-                for (title, body) in [
-                    ("/metrics", self.serve_metrics.as_ref()),
-                    ("/v1/vram", self.serve_vram.as_ref()),
-                ] {
-                    ui.add_space(12.0);
-                    ui.label(theme::group(format!("serve {title} (raw)")));
-                    ui.add_space(4.0);
-                    let text = body
-                        .cloned()
-                        .unwrap_or_else(|| "(no data yet — start serve)".to_string());
-                    recessed_frame(ui, |ui| {
-                        ui.set_max_height(150.0);
-                        egui::ScrollArea::vertical().show(ui, |ui| {
-                            ui.label(theme::code(text));
-                        });
-                    });
-                }
             });
     }
 

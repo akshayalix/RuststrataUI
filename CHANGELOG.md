@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.5.0] - 2026-12-24
+
+### Removed
+- **The raw `serve /metrics` and `serve /v1/vram` panels are gone from the
+  Dashboard**, at the user's request — and with them the whole chain that fed
+  them: the 1 Hz HTTP poll (`telemetry::fetch_serve_metrics`), the app's
+  metrics fields, `cli_spec::serve_addr` and the `ureq` dependency. The
+  engine-reported hint line (scraped from the engine's logs) and the raw
+  Terminal log remain the telemetry surfaces.
+
 ## [0.4.1] - 2026-12-24
 
 ### Removed

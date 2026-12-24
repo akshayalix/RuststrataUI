@@ -1,6 +1,5 @@
-//! Telemetry: strip ANSI from engine output, scrape speed/memory hints from
-//! its log lines (rustingstrata 1.8.5 formats), and poll the `serve` HTTP
-//! endpoints for structured metrics.
+//! Telemetry: strip ANSI from engine output and scrape speed/memory hints
+//! from its log lines (rustingstrata 1.8.5 formats).
 
 use std::{collections::VecDeque, time::Instant};
 
@@ -154,18 +153,4 @@ fn re_ram_reserved() -> &'static Regex {
     R.get_or_init(|| {
         Regex::new(r"([0-9]+)\s*MB of RAM reserved").expect("valid regex")
     })
-}
-
-// --- serve HTTP endpoints ---------------------------------------------------
-
-/// Poll `GET /metrics` and `GET /v1/vram` on a running `serve` instance.
-/// The response schemas are not documented, so bodies are returned raw.
-pub fn fetch_serve_metrics(addr: &str) -> (Option<String>, Option<String>) {
-    let get = |path: &str| {
-        ureq::get(&format!("http://{addr}{path}"))
-            .call()
-            .ok()
-            .and_then(|mut r| r.body_mut().read_to_string().ok())
-    };
-    (get("/metrics"), get("/v1/vram"))
 }
