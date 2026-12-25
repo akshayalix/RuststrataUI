@@ -65,9 +65,14 @@ fn nvidia_smi_samples() -> Option<Vec<GpuSample>> {
         }
         samples.push(GpuSample {
             name: f[0].to_string(),
-            used_mib: f[1].parse().ok(),
-            total_mib: f[2].parse().ok(),
-            usage_pct: f[3].parse().ok(),
+            // Slots follow SMI_QUERY's column order (util, used, total).
+            // 0.5.7: an earlier pass rotated these — utilization into
+            // used_mib, memory.used into total_mib, memory.total into
+            // usage_pct — which showed the card's total MiB as the GPU
+            // percent and the engine's live allocation as the VRAM total.
+            usage_pct: f[1].parse().ok(),
+            used_mib: f[2].parse().ok(),
+            total_mib: f[3].parse().ok(),
         });
     }
     (!samples.is_empty()).then_some(samples)

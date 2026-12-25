@@ -1,14 +1,15 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-24 — **0.5.6**: the VRAM /
-> GPU read no longer freezes at its first sample on Windows — the sampler now
-> prefers `nvidia-smi` (NVML) for GPU memory and utilization and keeps sysinfo
-> `Gpus` as the fallback, because the sysinfo / DXGI read stayed pinned at
-> ≈235 MiB in the field while Task Manager and nvidia-smi moved. Awaiting the
-> user's build; follows 0.5.5 (`ad7cc9d`, untagged). Remaining (optional):
-> deeper runtime checks against a real GGUF, then live-engine verification;
-> re-verify the "MB of VRAM free" log format (serve emits none in the field).
+> commit** (see `AGENTS.md`). Last updated: 2026-12-25 — **0.5.7**: the
+> nvidia-smi sampler wrote its csv columns into rotated struct slots
+> (utilization → `used_mib`, `memory.used` → `total_mib`, `memory.total` →
+> `usage_pct`), which is why the VRAM card read 0.0 / 11.2 GiB and the GPU
+> card "12288 %" while the engine held 11442 MiB; the slots now match the
+> query order. Awaiting the user's build; follows 0.5.6 (`e4ad0fd`, untagged).
+> Remaining (optional): deeper runtime checks against a real GGUF, then
+> live-engine verification; re-verify the "MB of VRAM free" log format (serve
+> emits none in the field).
 
 ## Current state
 
@@ -99,6 +100,15 @@ is a per-process DXGI read anomaly in the field, not crate caching; the fix
 sources GPU memory + utilization from `nvidia-smi` when present (~5 s cadence,
 `CREATE_NO_WINDOW`, MiB / percent), with sysinfo `Gpus` as the fallback for
 non-NVIDIA machines. See **0.5.6 — live VRAM read via nvidia-smi** below.
+**0.5.7 (this pass) — nvidia-smi column mapping**, written 2026-12-25 after
+the user's second dashboard screenshot (VRAM still "0.0 / 11.2 GiB" with a
+flat graph and the GPU card at "12288 %"): the 0.5.6 sampler parsed
+`name,utilization.gpu,memory.used,memory.total` but assigned the columns
+rotated — utilization to `used_mib`, `memory.used` to `total_mib`,
+`memory.total` to `usage_pct`. Every wrong number in the screenshot falls out
+of that rotation, so the telemetry was healthy and only the mapping was
+wrong; the user's option 2 (remove the dashboard section) was not needed.
+See **0.5.7 — nvidia-smi column mapping** below.
 
 **Repo:** local git, branch `master`. Commits:
 
@@ -136,13 +146,17 @@ non-NVIDIA machines. See **0.5.6 — live VRAM read via nvidia-smi** below.
 | `f1ba1e2` | fix: centre log-tab toolbar row via allocate_ui_with_layout; widen gap (0.5.3) |
 | `6ee0194` | fix: inset status bar content from window frame (0.5.4) |
 | `ad7cc9d` | fix: VRAM bytes→MiB + memory-card sparkline scale (0.5.5) |
-| *(this commit)* | fix: live VRAM / GPU read via nvidia-smi (0.5.6) |
+| `e4ad0fd` | fix: live VRAM / GPU read via nvidia-smi (0.5.6) |
+| `58ef9af` | chore: gitignore `setup_rust.md` (user commit) |
+| *(this commit)* | fix: nvidia-smi column mapping (0.5.7) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.5.6** (live VRAM read via nvidia-smi) — committed
-2026-12-24, awaiting the user's build + confirmation before a tag. `0.5.5`
+**Version:** **0.5.7** (nvidia-smi column mapping) — committed
+2026-12-25, awaiting the user's build + confirmation before a tag. `0.5.6`
+committed 2026-12-24, untagged (the user's build reported the VRAM graph
+still wrong; root cause landed in 0.5.7); `0.5.5`
 committed 2026-12-24, untagged (the user's build confirmed the units fix);
 `v0.5.4` tagged 2026-12-24 (user-approved); `v0.4.0` tagged 2026-12-24
 (user-approved);
@@ -160,6 +174,52 @@ screenshots). `/.tmp_img/` stays in `.gitignore` as a guard for future scratch.
 **Open:** the repo has **no committed `Cargo.lock`** (never tracked, not
 ignored); the user will add one from their build sandbox for reproducible
  dependency versions.
+
+## 0.5.7 — nvidia-smi column mapping (2026-12-25)
+
+User report after the 0.5.6 build (second dashboard screenshot, engine
+loaded on an RTX 3060): the VRAM card still read **0.0 / 11.2 GiB** with
+sub-line "9 / 11442 MiB" and its sparkline flat at the bottom, while the GPU
+card read **12288 %** with its sparkline pinned at the top; the CPU / System
+RAM / Model cards looked right. The user offered two options: keep fixing,
+or remove the dashboard section and its code. The screenshot itself named
+the cause — a **column rotation** in `nvidia_smi_samples()`.
+
+The query is `--query-gpu=name,utilization.gpu,memory.used,memory.total`, so
+a csv row is `name, util, used, total` — the function's own comment shows the
+shape (`"NVIDIA GeForce RTX 3060, 37, 247, 12288"`). The parser wrote the
+columns into rotated slots:
+
+| csv field | real meaning | slot it landed in |
+|---|---|---|
+| `f[1]` | utilization % | `used_mib` |
+| `f[2]` | `memory.used` MiB | `total_mib` |
+| `f[3]` | `memory.total` MiB | `usage_pct` |
+
+Plugging the engine's live row (`NVIDIA GeForce RTX 3060, 9, 11442, 12288`)
+through that rotation reproduces every wrong number: GPU % = 12288 (card
+total as a percent), VRAM figure 9 / 1024 = "0.0" GiB, sub-line "9 / 11442
+MiB" (utilization as used, the engine's real allocation as total), VRAM
+sparkline ≈0 against an 11442 MiB scale (flat bottom), GPU sparkline
+constant 12288 on observed-max scaling (pinned top). The 0.5.6 nvidia-smi
+path was working all along; only the field assignment was rotated.
+
+### What changed
+
+- `src/sysstats.rs`: `nvidia_smi_samples()` assigns `f[1]` → `usage_pct`,
+  `f[2]` → `used_mib`, `f[3]` → `total_mib`, matching `SMI_QUERY`'s column
+  order; the inline comment now spells the row shape out so the rotation
+  cannot silently return.
+- No changes in `app.rs`: the VRAM / GPU cards, both sparklines, the card
+  sub-line and the status-bar `vram u/t MiB` readout consume `GpuSample` by
+  name and follow automatically. With correct slots the VRAM sparkline's
+  scale (`total_mib`) and its fill (`used_mib`) finally agree: a live curve
+  near the top while the model is resident, dropping on stop.
+
+Version 0.5.6 → 0.5.7; `CHANGELOG.md` entry added. Verification here is
+static review only (no builds in this workspace, per AGENTS.md); awaiting the
+user's build. Option 2 from the user's message (remove the dashboard section
+and its code) stays open if they prefer it after seeing this pass.
 
 ## 0.5.6 — live VRAM read via nvidia-smi (2026-12-24)
 

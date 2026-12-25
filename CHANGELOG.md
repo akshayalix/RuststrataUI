@@ -3,6 +3,21 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.5.7] - 2026-12-25
+
+### Fixed
+- **The VRAM and GPU cards show the engine's real numbers.** The 0.5.6
+  `nvidia-smi` sampler parsed `name,utilization.gpu,memory.used,memory.total`
+  but wrote the columns into rotated struct slots: utilization went to
+  `used_mib`, `memory.used` to `total_mib` and `memory.total` to `usage_pct`.
+  On the user's RTX 3060 with the engine loaded that rendered as "GPU 12288 %"
+  (the card's total MiB as a percent), "VRAM 0.0 / 11.2 GiB" with sub-line
+  "9 / 11442 MiB" (utilization as used, the engine's live 11442 MiB allocation
+  as total), a VRAM sparkline flat at zero and a GPU sparkline pinned at its
+  top. The three slots now match the query order; the cards, sparklines,
+  sub-line and status-bar readout consume `GpuSample` by name and follow
+  automatically.
+
 ## [0.5.6] - 2026-12-24
 
 ### Fixed
