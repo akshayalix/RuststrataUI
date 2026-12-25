@@ -6,10 +6,11 @@
 > (utilization → `used_mib`, `memory.used` → `total_mib`, `memory.total` →
 > `usage_pct`), which is why the VRAM card read 0.0 / 11.2 GiB and the GPU
 > card "12288 %" while the engine held 11442 MiB; the slots now match the
-> query order. Awaiting the user's build; follows 0.5.6 (`e4ad0fd`, untagged).
-> Remaining (optional): deeper runtime checks against a real GGUF, then
-> live-engine verification; re-verify the "MB of VRAM free" log format (serve
-> emits none in the field).
+> query order. The user's build **confirmed the fix in the field**
+> 2026-12-25 ("Perfectly working"); tagging awaits their go-ahead. Follows
+> 0.5.6 (`e4ad0fd`, untagged). Remaining (optional): deeper runtime checks
+> against a real GGUF, then live-engine verification; re-verify the
+> "MB of VRAM free" log format (serve emits none in the field).
 
 ## Current state
 
@@ -108,7 +109,8 @@ rotated — utilization to `used_mib`, `memory.used` to `total_mib`,
 `memory.total` to `usage_pct`. Every wrong number in the screenshot falls out
 of that rotation, so the telemetry was healthy and only the mapping was
 wrong; the user's option 2 (remove the dashboard section) was not needed.
-See **0.5.7 — nvidia-smi column mapping** below.
+The user's build then confirmed the pass in the field on 2026-12-25
+("Perfectly working"). See **0.5.7 — nvidia-smi column mapping** below.
 
 **Repo:** local git, branch `master`. Commits:
 
@@ -148,13 +150,15 @@ See **0.5.7 — nvidia-smi column mapping** below.
 | `ad7cc9d` | fix: VRAM bytes→MiB + memory-card sparkline scale (0.5.5) |
 | `e4ad0fd` | fix: live VRAM / GPU read via nvidia-smi (0.5.6) |
 | `58ef9af` | chore: gitignore `setup_rust.md` (user commit) |
-| *(this commit)* | fix: nvidia-smi column mapping (0.5.7) |
+| `384247d` | fix: nvidia-smi column mapping (0.5.7) |
+| *(this commit)* | docs: record the clean 0.5.7 build + user confirmation |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.5.7** (nvidia-smi column mapping) — committed
-2026-12-25, awaiting the user's build + confirmation before a tag. `0.5.6`
+**Version:** **0.5.7** (nvidia-smi column mapping) — committed 2026-12-25
+and **confirmed by the user's build 2026-12-25** ("Perfectly working");
+tagging awaits the user's go-ahead per the release convention. `0.5.6`
 committed 2026-12-24, untagged (the user's build reported the VRAM graph
 still wrong; root cause landed in 0.5.7); `0.5.5`
 committed 2026-12-24, untagged (the user's build confirmed the units fix);
@@ -217,9 +221,12 @@ path was working all along; only the field assignment was rotated.
   near the top while the model is resident, dropping on stop.
 
 Version 0.5.6 → 0.5.7; `CHANGELOG.md` entry added. Verification here is
-static review only (no builds in this workspace, per AGENTS.md); awaiting the
-user's build. Option 2 from the user's message (remove the dashboard section
-and its code) stays open if they prefer it after seeing this pass.
+static review only (no builds in this workspace, per AGENTS.md); the user's
+build then **confirmed the fix in the field on 2026-12-25** ("Perfectly
+working") — VRAM / GPU cards, sparklines and the status-bar readout all
+track the engine live. Option 2 (remove the dashboard section) is off the
+table unless raised again. Tagging (`v0.5.7`) awaits the user's go-ahead per
+the release convention.
 
 ## 0.5.6 — live VRAM read via nvidia-smi (2026-12-24)
 
