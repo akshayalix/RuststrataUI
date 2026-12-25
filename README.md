@@ -66,3 +66,7 @@ src/
   leave it empty for the engine default.
 - `/metrics` and `/v1/vram` response schemas are undocumented, so they are
   displayed raw until field names are confirmed against a live server.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

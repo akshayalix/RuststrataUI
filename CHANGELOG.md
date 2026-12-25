@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.5.8] - 2026-12-25
+
+### Added
+- **MIT license text at the repo root.** `Cargo.toml` has declared
+  `license = "MIT"` since the initial scaffold, but the repository never
+  carried the license file itself; the standard MIT text (Copyright (c) 2026
+  akshayalix) is now in `LICENSE`, and the README gained a License section
+  pointing at it. No code changes.
+
 ## [0.5.7] - 2026-12-25
 
 ### Fixed

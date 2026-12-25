@@ -8,9 +8,12 @@
 > card "12288 %" while the engine held 11442 MiB; the slots now match the
 > query order. The user's build **confirmed the fix in the field**
 > 2026-12-25 ("Perfectly working") and approved the release — **`v0.5.7` is
-> tagged**. Follows 0.5.6 (`e4ad0fd`, untagged). Remaining (optional):
-> deeper runtime checks against a real GGUF, then live-engine verification;
-> re-verify the "MB of VRAM free" log format (serve emits none in the field).
+> tagged**. **0.5.8** adds the MIT `LICENSE` file that the Cargo.toml
+> declaration always promised, plus a README License section; awaiting the
+> user's build and tag approval. Follows 0.5.7 (tagged `v0.5.7`). Remaining
+> (optional): deeper runtime checks against a real GGUF, then live-engine
+> verification; re-verify the "MB of VRAM free" log format (serve emits none
+> in the field).
 
 ## Current state
 
@@ -113,6 +116,12 @@ The user's build then confirmed the pass in the field on 2026-12-25
 ("Perfectly working") and approved the release — `v0.5.7` is tagged. See
 **0.5.7 — nvidia-smi column mapping** below.
 
+**0.5.8 (this pass) — MIT license**, written 2026-12-25 on user request:
+`Cargo.toml` has declared `license = "MIT"` since the initial scaffold but
+the repo held no LICENSE file; the standard MIT text (Copyright (c) 2026
+akshayalix) is now at the root and the README points at it. No code changes.
+See **0.5.8 — MIT license file** below.
+
 **Repo:** local git, branch `master`. Commits:
 
 | Commit | What |
@@ -153,13 +162,15 @@ The user's build then confirmed the pass in the field on 2026-12-25
 | `58ef9af` | chore: gitignore `setup_rust.md` (user commit) |
 | `384247d` | fix: nvidia-smi column mapping (0.5.7) |
 | `497497f` | docs: record the clean 0.5.7 build + user confirmation |
-| *(this commit)* | docs: tag v0.5.7 (user-approved) |
+| `38ac567` | docs: tag v0.5.7 (user-approved) — tag `v0.5.7` |
+| *(this commit)* | chore: add MIT license file + README section (0.5.8) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.5.7** (nvidia-smi column mapping) — committed 2026-12-25
-and **confirmed by the user's build 2026-12-25** ("Perfectly working");
+**Version:** **0.5.8** (MIT license file) — committed 2026-12-25, awaiting
+the user's build + confirmation before a tag. `0.5.7` committed 2026-12-25,
+**confirmed by the user's build** ("Perfectly working") and
 **tagged `v0.5.7` on user approval** (annotated tag on the `docs: tag`
 commit, matching v0.5.4). `0.5.6`
 committed 2026-12-24, untagged (the user's build reported the VRAM graph
@@ -181,6 +192,23 @@ screenshots). `/.tmp_img/` stays in `.gitignore` as a guard for future scratch.
 **Open:** the repo has **no committed `Cargo.lock`** (never tracked, not
 ignored); the user will add one from their build sandbox for reproducible
  dependency versions.
+
+## 0.5.8 — MIT license file (2026-12-25)
+
+User request: "lets add a MIT license." `Cargo.toml` has carried
+`license = "MIT"` since the initial scaffold (`5620464`), but the repository
+never held the license text — the declaration pointed at nothing. The pass
+fills the gap without touching code:
+
+- `LICENSE` (new): standard MIT text, "Copyright (c) 2026 akshayalix" (the
+  git author identity, per `git config user.name`).
+- `README.md`: a `## License` section pointing at the file.
+- `Cargo.toml`: version 0.5.7 → 0.5.8 only; the `license` field was already
+  correct, so no packaging metadata change beyond the version.
+
+Version 0.5.7 → 0.5.8; `CHANGELOG.md` entry added. Verification here is
+static review only (no builds in this workspace, per AGENTS.md); awaiting the
+user's build. The tag awaits the user's approval per the release convention.
 
 ## 0.5.7 — nvidia-smi column mapping (2026-12-25)
 
