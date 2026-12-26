@@ -22,10 +22,12 @@ built with [egui/eframe](https://github.com/emilk/egui).
   GPU VRAM (via `sysinfo`), context length, engine-reported VRAM/RAM hints
   scraped from its logs, and raw `/metrics` + `/v1/vram` responses when running
   `serve`
-- **Settings tab** — engine path (default: `rust.exe` next to the GUI exe),
+- **Settings tab** - engine path (default: `rust.exe` next to the GUI exe),
   version check, **close-to-system-tray toggle** (`tray-icon`, using
-  `assets/rust.png` as the tray icon; tray menu has Show / Quit), and preset
-  save/load in the engine's own `--preset` (`name = value`) format
+  `assets/rust.png` as the tray icon; tray menu has Show / Quit), preset
+  save/load in the engine's own `--preset` (`name = value`) format, and
+  automatic persistence of the window size and **position across monitors**
+  (falls back to a visible monitor if the saved display was disconnected)
 - Stop kills the **whole process tree** on Windows (`taskkill /T`), so
   `rpc-worker` children don't leak
 
@@ -52,6 +54,7 @@ src/
   telemetry.rs   ANSI stripping, speed-log parsers, serve endpoint polling
   sysstats.rs    background CPU/RAM/VRAM sampler (sysinfo)
   settings.rs    %APPDATA%\ruststrata-ui\settings.json persistence
+  window.rs      multi-monitor window position restore/clamping at startup
   tray.rs        system tray icon + Show/Quit menu (close-to-tray)
 assets/
   rust.png       tray icon (32x32 RGBA)

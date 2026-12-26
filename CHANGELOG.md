@@ -3,6 +3,27 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.7.0] - 2026-12-26
+
+### Added
+- **Window position is remembered across launches, including multi-monitor
+  layouts.** `settings.json` now stores `window_position` (outer top-left in
+  physical pixels plus the capture-time scale factor) alongside
+  `window_size`. The position is captured only while the window is in its
+  normal state (not maximized, fullscreen or minimized), with the same
+  debounce/immediate-save path as the size. At startup it is validated against
+  the monitors connected *now*: if the saved top-left is still on any
+  connected monitor the exact position is restored — including negative
+  virtual-desktop coordinates on monitors left of or above the primary — and
+  mixed-DPI setups are handled by applying physical coordinates directly to
+  the hidden winit window before its first frame. If the saved monitor was
+  disconnected or the layout moved the spot off-screen, the window is clamped
+  onto the monitor it overlaps most (or the primary monitor if it overlaps
+  none), so it never opens stranded off-screen. Older settings files without
+  `window_position` still load unchanged. Adds the direct `winit` 0.30
+  dependency (already used transitively by eframe) for the window/monitor
+  geometry APIs.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added

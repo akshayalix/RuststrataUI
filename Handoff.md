@@ -1,14 +1,13 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-26 — **0.6.0**:
-> close-to-tray feature (Settings → System tray toggle, tray icon from
-> `assets/rust.png`, right-click Show / Quit menu, left-click restore).
+> commit** (see `AGENTS.md`). Last updated: 2026-12-26 — **0.7.0**:
+> remember window position across launches, including multi-monitor layouts.
 > Not yet built here (no-build rule); awaiting the user's build + tag
-> approval. 0.5.8 (MIT `LICENSE`) is also still untagged. Follows 0.5.7
-> (tagged `v0.5.7`). Remaining (optional): deeper runtime checks against a
-> real GGUF, then live-engine verification; re-verify the "MB of VRAM free"
-> log format (serve emits none in the field).
+> approval. 0.6.0 (close-to-tray) and 0.5.8 (MIT `LICENSE`) are also still
+> untagged. Follows 0.5.7 (tagged `v0.5.7`). Remaining (optional): deeper
+> runtime checks against a real GGUF, then live-engine verification;
+> re-verify the "MB of VRAM free" log format (serve emits none in the field).
 
 ## Current state
 
@@ -159,13 +158,16 @@ See **0.5.8 — MIT license file** below.
 | `497497f` | docs: record the clean 0.5.7 build + user confirmation |
 | `38ac567` | docs: tag v0.5.7 (user-approved) — tag `v0.5.7` |
 | `225636f` | chore: add MIT license file + README section (0.5.8) |
-| *(this commit)* | feat: close to system tray — toggle + tray icon/menu (0.6.0) |
+| `bc5395f` | feat: close to system tray — toggle + tray icon/menu (0.6.0) |
+| *(this commit)* | feat: remember last window position across monitors (0.7.0) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.6.0** (close to system tray) — committed 2026-12-26,
-awaiting the user's build + confirmation before a tag. `0.5.8` (MIT license)
+**Version:** **0.7.0** (window position persistence across monitors) —
+committed 2026-12-26, awaiting the user's build + confirmation before a tag.
+`0.6.0` (close to system tray) committed 2026-12-26 (`bc5395f`), untagged,
+awaiting the user's build + confirmation. `0.5.8` (MIT license)
 committed 2026-12-25 (`225636f`), untagged, awaiting the user's build +
 confirmation. `0.5.7` committed 2026-12-25,
 **confirmed by the user's build** ("Perfectly working") and
@@ -190,6 +192,86 @@ screenshots). `/.tmp_img/` stays in `.gitignore` as a guard for future scratch.
 **Open:** the repo has **no committed `Cargo.lock`** (never tracked, not
 ignored); the user will add one from their build sandbox for reproducible
  dependency versions.
+
+## 0.7.0 — remember window position across monitors (2026-12-26)
+
+User request: "add the ability to remember last position, account for multiple
+monitors too."
+
+### What changed
+
+- `src/settings.rs`: new `WindowPosition { x: i32, y: i32, scale_factor: f32 }`
+  struct and `Settings.window_position: Option<WindowPosition>` field with
+  `#[serde(default)]` (older settings files without it load unchanged).
+  Position is the outer (frame/titlebar) top-left in physical pixels plus the
+  capture-time scale factor, matching egui-winit's `WindowGeometry` scheme:
+  physical pixels are unambiguous across mixed-DPI monitors, and macOS divides
+  by the saved scale to recover logical points.
+- `src/window.rs` (new): `restore_saved_position(window, saved, window_size,
+  zoom)` applies the saved spot to the hidden winit window from the eframe app
+  creator, before the first frame is shown:
+  - builds `MonitorRect`s from `window.available_monitors()` (`position`,
+    `size`, `scale_factor`; negative coordinates supported);
+  - if the saved top-left lies on any currently connected monitor, restores
+    the exact saved position (preserves intentional partial overhangs and
+    positions on secondary monitors);
+  - otherwise picks the monitor with the largest overlap with the estimated
+    outer window rect (falling back to the primary monitor), clamps the window
+    fully inside that monitor, and applies it — a disconnected monitor can
+    never strand the window off-screen;
+  - applies physical coordinates directly on Windows/Linux
+    (`PhysicalPosition`), logical on macOS (`LogicalPosition` using the saved
+    scale). This avoids `ViewportBuilder::with_position`'s mixed-DPI bug:
+    winit converts builder points using the creation monitor's scale factor,
+    which may differ from the monitor the window was saved on.
+- `src/main.rs`: `mod window;`; captures `settings.window_position` before the
+  app-creator closure (struct is `Copy`), and inside the creator calls
+  `window::restore_saved_position` via `cc.winit_window()` (the root window is
+  created hidden and only shown after the first paint, so the move lands
+  before it is visible). `persist_window: false` still keeps eframe's own
+  window persistence out of the picture.
+- `src/app.rs`: `capture_window_size` became `capture_window_geometry`; while
+  the window is normal (skips maximized/fullscreen/minimized), it captures
+  both inner size in egui points and `win.outer_position()` + `scale_factor()`
+  into `WindowPosition`, marking settings dirty once when either changed (same
+  ~0.5 s debounce + `on_exit` flush as before). Settings tab hint now says
+  window size and position are saved.
+- `Cargo.toml`: direct `winit = { version = "0.30", default-features = false,
+  features = ["rwh_06"] }` dependency (same window/monitor API types eframe
+  0.38 already uses transitively; needed to name `PhysicalPosition` /
+  `LogicalPosition` and call `set_outer_position` on the window). Version
+  0.6.0 → 0.7.0.
+- `CHANGELOG.md` + `README.md`: 0.7.0 entry, feature/layout notes.
+
+### API verification (no-build rule, against upstream sources)
+
+- eframe 0.38.1 `epi.rs`: `CreationContext::winit_window() ->
+  Option<&Arc<winit::window::Window>>` is public; root window is created with
+  `.with_visible(false)` in `wgpu_integration::create_window` and shown in
+  `EpiIntegration::post_rendering` after the first frame, so app-creator
+  placement is pre-show. `egui::Context::zoom_factor()` is public and used by
+  eframe itself.
+- eframe 0.38.1 Cargo workspace pins `winit = "0.30.13"`; winit 0.30 docs:
+  `Window::{outer_position, outer_size, inner_size, scale_factor,
+  set_outer_position, available_monitors, primary_monitor}`,
+  `MonitorHandle::{position, size, scale_factor}`, `PhysicalPosition::new`,
+  `LogicalPosition::new`; `set_outer_position<P: Into<Position>>`.
+- egui-winit 0.38.1 `window_settings.rs`: the physical-pixels + saved-scale
+  storage pattern and the comment that on Windows winit converts
+  `ViewportBuilder::with_position` points using the creation monitor's scale
+  factor (why placement is applied after creation with physical coordinates).
+
+### Safety / behavior notes
+
+- Unverified at runtime (no-build rule): mixed-DPI restore on a secondary
+  monitor, negative-coordinate monitors, reconnect behaviour after a display
+  is unplugged, and macOS logical conversion. Target platform is Windows.
+- A corrupt/huge saved position is harmless: on every non-Mac platform it is
+  clamped into a current monitor before being handed to winit (and final i64
+  → i32 conversion is clamped); invalid scale factors fall back to 1.0.
+- Existing 0.3.0 note about restored size larger than the monitor still
+  applies to size only; position now always lands on a connected monitor.
+- `window_size` format is unchanged; `window_position` is additive.
 
 ## 0.6.0 — close to system tray (2026-12-26)
 
@@ -686,7 +768,8 @@ exactly who resolves the role style and when.
 ## What exists
 
 - `Cargo.toml` — eframe/egui 0.38, rfd 0.18, sysinfo 0.40, serde,
-  anyhow, crossbeam-channel, regex, dirs, tray-icon 0.29, png 0.18.
+  anyhow, crossbeam-channel, regex, dirs, tray-icon 0.29, png 0.18,
+  winit 0.30.
   Rust 1.95+ / edition 2024.
 - `src/cli_spec.rs` — declarative spec of ~60 options for chat/serve
   (transcribed from `rust.exe --help` of 1.8.5), argv builder, preset
@@ -708,9 +791,13 @@ exactly who resolves the role style and when.
   styles + surfaces / hairlines / zero radius + 4px-grid spacing).
 - `assets/fonts/` — bundled OFL font subset + licenses + provenance README.
 - `src/settings.rs` — `%APPDATA%\ruststrata-ui\settings.json` persistence:
-  engine path, per-command argument values, **last window size** (0.3.0) and
-  **close-to-tray toggle** (`close_to_tray`, 0.6.0; both `#[serde(default)]`,
-  so older files load).
+  engine path, per-command argument values, **last window size and position**
+  (0.3.0 size, 0.7.0 `window_position` + scale factor) and **close-to-tray
+  toggle** (`close_to_tray`, 0.6.0; all `#[serde(default)]`, so older files
+  load).
+- `src/window.rs` — (0.7.0) multi-monitor position restore: restores the saved
+  outer position if it is still on a connected monitor, otherwise clamps it
+  onto the best-overlap/primary monitor before the window is first shown.
 - `src/tray.rs` — system tray icon + Show/Quit menu (0.6.0); decodes
   `assets/rust.png` (committed, 32×32 RGBA) and routes tray/menu events to
   `App` through a channel + `Context::request_repaint`.
@@ -780,6 +867,16 @@ exactly who resolves the role style and when.
     tray events, or Quit from the tray menu not exiting. Also remember the
     first build with these new crates may report API mismatches that this
     static pass could not compile-check.
+12. **0.7.0 window-position restore is unverified at runtime** (no-build rule;
+    adds a direct `winit` 0.30 dependency). Watch for: a compile mismatch in
+    `window.rs` (winit API naming), the window appearing at the saved spot on
+    secondary/left/upper monitors (negative coordinates), mixed-DPI monitors
+    restoring at the right size/position, moving the display away then
+    relaunching landing on a visible monitor (clamped), and position updates
+    persisting after a drag + close (debounce + `on_exit`). If a stale
+    off-screen position ever survives, delete `window_position` (or the whole
+    `settings.json`) to reset. `ViewportBuilder::with_position` was avoided on
+    purpose because of winit's creation-monitor scale conversion.
 
 ## Next steps (in order)
 
@@ -815,6 +912,15 @@ exactly who resolves the role style and when.
     turning the toggle off removes the icon and restores normal close. Report
     any compile errors (new `tray-icon`/`png` deps) or runtime issues before
     tagging `v0.6.0` (and `v0.5.8`, still untagged).
+11. **User rebuilds 0.7.0 and verifies window position persistence**: move
+    the window to a different spot on the primary monitor, and if available to
+    a secondary monitor (including one left of / above the primary with
+    negative coordinates), close and relaunch — it should reopen at the same
+    spot and size. Disconnect a secondary monitor used for the saved position
+    and relaunch — it should clamp onto a remaining visible monitor instead of
+    opening off-screen. Check mixed-DPI monitors if available. Report compile
+    errors (direct `winit` dependency / `window.rs`) before tagging `v0.7.0`
+    (also `v0.6.0`/`v0.5.8` untagged).
 
 ## How to resume
 

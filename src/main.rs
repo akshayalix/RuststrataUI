@@ -9,6 +9,7 @@ mod sysstats;
 mod telemetry;
 mod theme;
 mod tray;
+mod window;
 
 fn main() -> eframe::Result {
     // Load the settings once: the window opens at the last-used size, and the
@@ -29,12 +30,13 @@ fn main() -> eframe::Result {
             .with_inner_size(initial_size)
             .with_min_inner_size([940.0, 620.0])
             .with_title(format!("RuststrataUI {}", env!("CARGO_PKG_VERSION"))),
-        // Window geometry is ours to manage (settings.json `window_size`);
-        // keep eframe's own window persistence out of the picture so the two
-        // can never fight over the size.
+        // Window geometry is ours to manage (settings.json `window_size` +
+        // `window_position`); keep eframe's own window persistence out of the
+        // picture so the two can never fight over the geometry.
         persist_window: false,
         ..Default::default()
     };
+    let saved_position = settings.window_position;
     eframe::run_native(
         "RuststrataUI",
         native_options,
@@ -46,6 +48,19 @@ fn main() -> eframe::Result {
         // in `App::logic` stays as a safety net.
         Box::new(move |cc| {
             theme::apply(&cc.egui_ctx);
+            // The root window is created hidden and only shown after the first
+            // painted frame, so placing it here lands before it is visible.
+            // Physical pixels are used directly on Windows/Linux; the saved
+            // position is validated against the monitors actually connected
+            // now (see `window.rs` for the multi-monitor rules).
+            if let Some(win) = cc.winit_window() {
+                window::restore_saved_position(
+                    win,
+                    saved_position,
+                    settings.window_size,
+                    cc.egui_ctx.zoom_factor(),
+                );
+            }
             Ok(Box::new(app::App::new(settings, &cc.egui_ctx)))
         }),
     )

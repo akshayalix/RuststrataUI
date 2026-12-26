@@ -13,7 +13,7 @@ use eframe::egui;
 use crate::{
     cli_spec::{self, ArgSpec, ArgValue, Kind},
     runner::{EngineEvent, EngineRun, Stream},
-    settings::{Settings, resolve_engine_path},
+    settings::{Settings, WindowPosition, resolve_engine_path},
     sysstats::{self, SysSample},
     telemetry::{self, SpeedTracker},
     theme::{self, color},
@@ -171,14 +171,15 @@ impl App {
         }
     }
 
-    /// Track the window's inner size (in egui points) while it is in its
+    /// Track the window's inner size and outer position while it is in its
     /// normal state. Maximized / fullscreen / minimized frames are skipped so
-    /// the last *normal* size survives — the same rule egui-winit's own
-    /// `WindowSettings` applies. The points conversion matches its math
-    /// (physical pixels ÷ `pixels_per_point`), and `with_inner_size` in
-    /// `main.rs` reads the same units, so the save/restore round-trip is
-    /// consistent and DPI-stable.
-    fn capture_window_size(&mut self, ctx: &egui::Context, frame: &eframe::Frame) {
+    /// the last *normal* placement survives — the same rule egui-winit's own
+    /// `WindowSettings` applies. Size is stored in egui points (physical pixels
+    /// ÷ pixels_per_point, matching `with_inner_size` in `main.rs`); position
+    /// is stored as outer-position physical pixels plus the capture scale
+    /// factor, which is unambiguous across monitors with mixed DPI (the exact
+    /// scheme egui-winit uses). Restore happens in `main.rs` via `window.rs`.
+    fn capture_window_geometry(&mut self, ctx: &egui::Context, frame: &eframe::Frame) {
         let Some(win) = frame.winit_window() else {
             return;
         };
@@ -194,8 +195,26 @@ impl App {
             (inner.width as f32 / ppp).round(),
             (inner.height as f32 / ppp).round(),
         ];
+        let mut changed = false;
         if self.settings.window_size != Some(size) {
             self.settings.window_size = Some(size);
+            changed = true;
+        }
+        if let Ok(pos) = win.outer_position() {
+            let scale = win.scale_factor() as f32;
+            if scale.is_finite() && scale > 0.0 {
+                let position = WindowPosition {
+                    x: pos.x,
+                    y: pos.y,
+                    scale_factor: scale,
+                };
+                if self.settings.window_position != Some(position) {
+                    self.settings.window_position = Some(position);
+                    changed = true;
+                }
+            }
+        }
+        if changed {
             self.mark_settings_dirty(ctx);
         }
     }
@@ -416,7 +435,7 @@ impl eframe::App for App {
             theme::apply(ctx);
             self.theme_applied = true;
         }
-        self.capture_window_size(ctx, frame);
+        self.capture_window_geometry(ctx, frame);
         self.sync_tray();
         self.poll_tray(ctx);
         self.poll(ctx);
@@ -1249,7 +1268,8 @@ impl App {
                 ui.add_space(4.0);
                 ui.label(
                     theme::hint(
-                        "The window size and your last arguments are saved here automatically.",
+                        "The window size and position, and your last arguments, are saved here \
+                         automatically.",
                     ),
                 );
             });

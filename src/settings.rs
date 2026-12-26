@@ -1,4 +1,5 @@
-//! Persistent app settings (engine path, per-command argument values).
+//! Persistent app settings (engine path, per-command argument values, window
+//! geometry and tray preferences).
 //!
 //! Stored as JSON at `%APPDATA%\ruststrata-ui\settings.json`.
 
@@ -12,6 +13,22 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
 use crate::cli_spec::ArgValue;
+
+/// Last normal-state window placement, saved so the next launch reopens on the
+/// same monitor at the same spot.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub struct WindowPosition {
+    /// Outer (frame/top-left) position in physical pixels. On Windows and
+    /// Linux physical pixels are unambiguous across monitors with different
+    /// scale factors; negative values are normal for monitors left of or
+    /// above the primary.
+    pub x: i32,
+    pub y: i32,
+    /// Scale factor of the monitor the window was on when captured. Used on
+    /// macOS (which positions windows in logical points) to convert the saved
+    /// physical pixels back to logical units at restore time.
+    pub scale_factor: f32,
+}
 
 #[derive(Serialize, Deserialize, Clone, Default)]
 pub struct Settings {
@@ -28,6 +45,11 @@ pub struct Settings {
     /// loadable.
     #[serde(default)]
     pub window_size: Option<[f32; 2]>,
+    /// Last normal-state outer window position (see [`WindowPosition`]).
+    /// Captured together with `window_size`; `window::restore_saved_position`
+    /// checks it against the currently connected monitors before applying it.
+    #[serde(default)]
+    pub window_position: Option<WindowPosition>,
     /// When set, closing the window hides RuststrataUI to the system tray
     /// instead of quitting. Off by default; older settings files load false.
     #[serde(default)]
