@@ -3,6 +3,23 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.6.0] - 2026-12-26
+
+### Added
+- **Close to system tray.** New Settings → System tray toggle (`close_to_tray`
+  in `settings.json`, off by default; older settings files load it as off).
+  When enabled, the app shows a tray icon built from the bundled
+  `assets/rust.png` (32×32 RGBA, decoded at runtime with `png` 0.18) via
+  `tray-icon` 0.29. Closing the window now hides RuststrataUI to the tray
+  instead of quitting, while a running engine keeps serving. Left-clicking
+  (or double-clicking) the tray icon, or choosing "Show RuststrataUI" from
+  its right-click menu, restores, unminimizes and focuses the window;
+  "Quit" in the tray menu exits for real even with the toggle on. Turning the
+  toggle off removes the tray icon and restores normal close-to-quit
+  behavior. If the tray icon cannot be created, closing still exits normally
+  (the window is never hidden without a way to restore it) and the error is
+  logged to the Log tab.
+
 ## [0.5.8] - 2026-12-25
 
 ### Added

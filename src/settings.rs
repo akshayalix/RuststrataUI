@@ -28,6 +28,10 @@ pub struct Settings {
     /// loadable.
     #[serde(default)]
     pub window_size: Option<[f32; 2]>,
+    /// When set, closing the window hides RuststrataUI to the system tray
+    /// instead of quitting. Off by default; older settings files load false.
+    #[serde(default)]
+    pub close_to_tray: bool,
 }
 
 impl Settings {

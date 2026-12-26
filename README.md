@@ -23,8 +23,9 @@ built with [egui/eframe](https://github.com/emilk/egui).
   scraped from its logs, and raw `/metrics` + `/v1/vram` responses when running
   `serve`
 - **Settings tab** — engine path (default: `rust.exe` next to the GUI exe),
-  version check against the target CLI version, and preset save/load in the
-  engine's own `--preset` (`name = value`) format
+  version check, **close-to-system-tray toggle** (`tray-icon`, using
+  `assets/rust.png` as the tray icon; tray menu has Show / Quit), and preset
+  save/load in the engine's own `--preset` (`name = value`) format
 - Stop kills the **whole process tree** on Windows (`taskkill /T`), so
   `rpc-worker` children don't leak
 
@@ -51,6 +52,9 @@ src/
   telemetry.rs   ANSI stripping, speed-log parsers, serve endpoint polling
   sysstats.rs    background CPU/RAM/VRAM sampler (sysinfo)
   settings.rs    %APPDATA%\ruststrata-ui\settings.json persistence
+  tray.rs        system tray icon + Show/Quit menu (close-to-tray)
+assets/
+  rust.png       tray icon (32x32 RGBA)
 ```
 
 `rust.exe` (34 MB) is intentionally **not** tracked in git; see `.gitignore`.

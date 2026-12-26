@@ -8,6 +8,7 @@ mod settings;
 mod sysstats;
 mod telemetry;
 mod theme;
+mod tray;
 
 fn main() -> eframe::Result {
     // Load the settings once: the window opens at the last-used size, and the
@@ -45,7 +46,7 @@ fn main() -> eframe::Result {
         // in `App::logic` stays as a safety net.
         Box::new(move |cc| {
             theme::apply(&cc.egui_ctx);
-            Ok(Box::new(app::App::new(settings)))
+            Ok(Box::new(app::App::new(settings, &cc.egui_ctx)))
         }),
     )
 }

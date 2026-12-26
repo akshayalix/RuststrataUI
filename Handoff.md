@@ -1,19 +1,14 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-25 — **0.5.7**: the
-> nvidia-smi sampler wrote its csv columns into rotated struct slots
-> (utilization → `used_mib`, `memory.used` → `total_mib`, `memory.total` →
-> `usage_pct`), which is why the VRAM card read 0.0 / 11.2 GiB and the GPU
-> card "12288 %" while the engine held 11442 MiB; the slots now match the
-> query order. The user's build **confirmed the fix in the field**
-> 2026-12-25 ("Perfectly working") and approved the release — **`v0.5.7` is
-> tagged**. **0.5.8** adds the MIT `LICENSE` file that the Cargo.toml
-> declaration always promised, plus a README License section; awaiting the
-> user's build and tag approval. Follows 0.5.7 (tagged `v0.5.7`). Remaining
-> (optional): deeper runtime checks against a real GGUF, then live-engine
-> verification; re-verify the "MB of VRAM free" log format (serve emits none
-> in the field).
+> commit** (see `AGENTS.md`). Last updated: 2026-12-26 — **0.6.0**:
+> close-to-tray feature (Settings → System tray toggle, tray icon from
+> `assets/rust.png`, right-click Show / Quit menu, left-click restore).
+> Not yet built here (no-build rule); awaiting the user's build + tag
+> approval. 0.5.8 (MIT `LICENSE`) is also still untagged. Follows 0.5.7
+> (tagged `v0.5.7`). Remaining (optional): deeper runtime checks against a
+> real GGUF, then live-engine verification; re-verify the "MB of VRAM free"
+> log format (serve emits none in the field).
 
 ## Current state
 
@@ -163,13 +158,16 @@ See **0.5.8 — MIT license file** below.
 | `384247d` | fix: nvidia-smi column mapping (0.5.7) |
 | `497497f` | docs: record the clean 0.5.7 build + user confirmation |
 | `38ac567` | docs: tag v0.5.7 (user-approved) — tag `v0.5.7` |
-| *(this commit)* | chore: add MIT license file + README section (0.5.8) |
+| `225636f` | chore: add MIT license file + README section (0.5.8) |
+| *(this commit)* | feat: close to system tray — toggle + tray icon/menu (0.6.0) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.5.8** (MIT license file) — committed 2026-12-25, awaiting
-the user's build + confirmation before a tag. `0.5.7` committed 2026-12-25,
+**Version:** **0.6.0** (close to system tray) — committed 2026-12-26,
+awaiting the user's build + confirmation before a tag. `0.5.8` (MIT license)
+committed 2026-12-25 (`225636f`), untagged, awaiting the user's build +
+confirmation. `0.5.7` committed 2026-12-25,
 **confirmed by the user's build** ("Perfectly working") and
 **tagged `v0.5.7` on user approval** (annotated tag on the `docs: tag`
 commit, matching v0.5.4). `0.5.6`
@@ -192,6 +190,93 @@ screenshots). `/.tmp_img/` stays in `.gitignore` as a guard for future scratch.
 **Open:** the repo has **no committed `Cargo.lock`** (never tracked, not
 ignored); the user will add one from their build sandbox for reproducible
  dependency versions.
+
+## 0.6.0 — close to system tray (2026-12-26)
+
+User request: add a close-to-system-tray feature with a toggle in Settings,
+using the supplied image (`assets/rust.png`, 32×32 8-bit RGBA) as the tray
+icon.
+
+### What changed
+
+- `src/settings.rs`: new `close_to_tray: bool` field with `#[serde(default)]`
+  (off by default; older settings files without it load as off).
+- `src/tray.rs` (new): runtime PNG decode of `assets/rust.png` via `png` 0.18
+  (`Decoder::new` → `read_info` → `output_buffer_size` → `next_frame`), then
+  `Icon::from_rgba` + `tray_icon::TrayIconBuilder`: Show RuststrataUI / Quit
+  menu (`muda` 0.22 via `tray_icon::menu`), tooltip "RuststrataUI",
+  `menu_on_left_click(false)` so left click restores while right click opens
+  the menu. Global `TrayIconEvent` and `MenuEvent` handlers forward actions
+  through a crossbeam channel and call `egui::Context::request_repaint()` so a
+  hidden window still wakes for a logic pass. `Tray` wraps the `TrayIcon`
+  handle (dropping it removes the icon); it is `Rc`-backed and lives on the
+  main thread in `App`.
+- `src/app.rs`:
+  - `App::new(settings, &cc.egui_ctx)` registers the tray handlers once
+    (`TrayIconEvent::set_event_handler` is `OnceLock`-backed, so it must only
+    be set once per process) and owns the tray state: `tray`,
+    `tray_rx`, `tray_failed`, `quitting`.
+  - `logic()` calls `sync_tray()` (build the icon when the toggle is on and
+    no icon exists; drop it when the toggle is off), `poll_tray()` (Show →
+    `Minimized(false)`, `Visible(true)`, `Focus`; Quit → set `quitting` and
+    send `ViewportCommand::Close`), and `handle_close_request()` (when
+    `ctx.input(|i| i.viewport().close_requested())`, toggle on, not quitting
+    and the tray icon exists → `CancelClose` + `Visible(false)`).
+  - Settings tab: new framed **System tray** section with a
+    `theme_checkbox` "Close to system tray", hint text, and
+    `mark_settings_dirty` on change (persisted through the existing debounce
+    + `on_exit` path). Toggling on resets `tray_failed` so icon creation is
+    retried.
+- `src/main.rs`: declares `mod tray;` and passes `&cc.egui_ctx` to
+  `App::new`.
+- `Cargo.toml`: `tray-icon = "0.29"` and `png = "0.18"` added; version
+  0.5.8 → 0.6.0.
+- `assets/rust.png`: committed (user-supplied tray icon); embedded with
+  `include_bytes!`.
+
+### API verification (no-build rule, against upstream sources)
+
+- `tray-icon` 0.29.0 source: `TrayIconBuilder::{new, with_menu, with_icon,
+  with_tooltip, with_menu_on_left_click, with_menu_on_right_click, build}`;
+  `with_menu` takes `Box<dyn menu::ContextMenu>` and the Windows backend
+  stores the menu; `Icon::from_rgba(Vec<u8>, u32, u32)`; `TrayIconEvent`
+  (`Click`, Windows-only `DoubleClick`, `#[non_exhaustive]`);
+  `TrayIconEvent::set_event_handler` is `OnceLock`-based (one handler per
+  process). `tray-icon` default `libappindicator` feature is target-gated to
+  Linux/BSD, and on Windows the crate's own `png` dep is absent (hence the
+  explicit `png` dependency).
+- `muda` 0.22.0 source: `MenuItem::with_id(Into<MenuId>, text, enabled,
+  Option<Accelerator>)`; `Menu::with_items(&[&dyn IsMenuItem])`;
+  `MenuId(pub String)`; `MenuEvent { id }`; `MenuEventHandler = Arc<dyn
+  Fn(MenuEvent) + Send + Sync>`; `MenuEvent::set_event_handler(Option<...>)`.
+- `png` 0.18.1 docs: `Decoder::new(Read)`, `read_info()`,
+  `Reader::output_buffer_size() -> Option<usize>`, `next_frame(&mut [u8]) ->
+  Result<OutputInfo, DecodingError>`, `OutputInfo { width, height,
+  color_type, bit_depth, .. }`, `ColorType::Rgba`, `BitDepth::Eight`.
+- egui/eframe 0.38.1 source: `InputState::viewport() -> &ViewportInfo`,
+  `ViewportInfo::close_requested()` (`events.contains(Close)`);
+  `ViewportCommand::{Close, CancelClose, Visible(bool), Focus,
+  Minimized(bool)}`; eframe's `epi_integration` checks `CancelClose` in both
+  the full `run_ui` pass and the logic-only pass, applies `Visible` via
+  `window.set_visible`, and hidden windows run `update_logic_only` on
+  repaint, which allows `App::logic` to drain tray actions while hidden.
+
+### Safety / behavior notes
+
+- Hiding only happens when the tray icon actually exists; if `tray::create`
+  fails (error logged to the Log tab + status line), closing exits normally
+  instead of hiding an unreachable window.
+- Tray Quit sets `quitting = true` before sending `Close` so the resulting
+  close request bypasses the close-to-tray guard and the app exits.
+- The toggle being off drops the `TrayIcon` (removing it) and keeps normal
+  close-to-quit behavior; the global handlers stay registered and just are
+  not fired without an icon.
+- **Unverified at runtime:** actual Windows tray icon rendering/click
+  behavior, hidden-window repaint wakeups from tray events, and the
+  interaction with eframe's invisible-window throttle need the user's build
+  test. Watch for: tray icon not appearing (check Log tab for
+  `tray icon unavailable`), left-click not restoring, hidden window not
+  waking, or Quit not exiting.
 
 ## 0.5.8 — MIT license file (2026-12-25)
 
@@ -600,8 +685,9 @@ exactly who resolves the role style and when.
 
 ## What exists
 
-- `Cargo.toml` — eframe/egui 0.38, rfd 0.18, sysinfo 0.40, ureq 3, serde,
-  anyhow, crossbeam-channel, regex, dirs. Rust 1.95+ / edition 2024.
+- `Cargo.toml` — eframe/egui 0.38, rfd 0.18, sysinfo 0.40, serde,
+  anyhow, crossbeam-channel, regex, dirs, tray-icon 0.29, png 0.18.
+  Rust 1.95+ / edition 2024.
 - `src/cli_spec.rs` — declarative spec of ~60 options for chat/serve
   (transcribed from `rust.exe --help` of 1.8.5), argv builder, preset
   read/write in the engine's `name = value` format.
@@ -622,8 +708,12 @@ exactly who resolves the role style and when.
   styles + surfaces / hairlines / zero radius + 4px-grid spacing).
 - `assets/fonts/` — bundled OFL font subset + licenses + provenance README.
 - `src/settings.rs` — `%APPDATA%\ruststrata-ui\settings.json` persistence:
-  engine path, last command, per-command argument values **and the last window
-  size** (0.3.0; `window_size` is `#[serde(default)]`, so 0.2.x files load).
+  engine path, per-command argument values, **last window size** (0.3.0) and
+  **close-to-tray toggle** (`close_to_tray`, 0.6.0; both `#[serde(default)]`,
+  so older files load).
+- `src/tray.rs` — system tray icon + Show/Quit menu (0.6.0); decodes
+  `assets/rust.png` (committed, 32×32 RGBA) and routes tray/menu events to
+  `App` through a channel + `Context::request_repaint`.
 - `UI_RESEARCH.md` — earlier UI design research (superseded by `UI_IMPULSE.md`).
 - `UI_IMPULSE.md` — **the restyle brief** (now implemented in 0.2.0): Impulse
   token system, component recipes, egui 0.38 mechanisms (verified against
@@ -681,6 +771,15 @@ exactly who resolves the role style and when.
     `on_exit` flush (the no-`glow` signature — if eframe's features ever change
     so `glow` is on, the trait method takes a glow-context argument and
     `App::on_exit` must follow or it stops compiling).
+11. **0.6.0 close-to-tray is unverified at runtime** (no-build rule). It adds
+    `tray-icon` 0.29 + `png` 0.18 (and their transitive crates) and relies on
+    the tray handlers waking a hidden window's logic-only pass. Watch for:
+    the tray icon not appearing on Windows (the Log tab records
+    `tray icon unavailable: …` and closing still exits), left-click /
+    double-click not restoring the window, the hidden window not processing
+    tray events, or Quit from the tray menu not exiting. Also remember the
+    first build with these new crates may report API mismatches that this
+    static pass could not compile-check.
 
 ## Next steps (in order)
 
@@ -709,6 +808,13 @@ exactly who resolves the role style and when.
    window, set a model/mmproj + a couple of options, restart — the window opens
    at the same size with the same values. Then approve a `v0.3.0` tag.
 9. Extend spec to `generate` / `bench` if wanted.
+10. **User rebuilds 0.6.0 and verifies close-to-tray**: enable Settings →
+    System tray, confirm the tray icon appears from `assets/rust.png`; click
+    the window X (app hides, engine keeps running); left-click the tray icon
+    and use the right-click Show / Quit menu; confirm Quit exits for real and
+    turning the toggle off removes the icon and restores normal close. Report
+    any compile errors (new `tray-icon`/`png` deps) or runtime issues before
+    tagging `v0.6.0` (and `v0.5.8`, still untagged).
 
 ## How to resume
 

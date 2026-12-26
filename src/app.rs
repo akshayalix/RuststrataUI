@@ -17,6 +17,7 @@ use crate::{
     sysstats::{self, SysSample},
     telemetry::{self, SpeedTracker},
     theme::{self, color},
+    tray::{self, Tray, TrayAction},
 };
 
 const MAX_LOG_LINES: usize = 4000;
@@ -91,12 +92,23 @@ pub struct App {
     settings_dirty: bool,
     /// When the last settings change happened (drives the save debounce).
     last_edit: Instant,
+    /// System tray icon while close-to-tray is on; dropping it removes the icon.
+    tray: Option<Tray>,
+    /// Tray icon / menu events, forwarded from the global tray handlers.
+    tray_rx: crossbeam_channel::Receiver<TrayAction>,
+    /// Set when building the tray icon failed, so it is not retried every frame.
+    tray_failed: bool,
+    /// Set when Quit was chosen from the tray menu: the resulting close request
+    /// must go through instead of being turned into another hide.
+    quitting: bool,
 }
 
 impl App {
-    pub fn new(settings: Settings) -> Self {
+    pub fn new(settings: Settings, ctx: &egui::Context) -> Self {
         let mut values = settings.values.clone();
         values.entry(COMMAND.to_string()).or_default();
+        let (tray_tx, tray_rx) = crossbeam_channel::unbounded();
+        tray::register_handlers(tray_tx, ctx);
         Self {
             settings,
             values,
@@ -113,6 +125,10 @@ impl App {
             theme_applied: false,
             settings_dirty: false,
             last_edit: Instant::now(),
+            tray: None,
+            tray_rx,
+            tray_failed: false,
+            quitting: false,
         }
     }
 
@@ -181,6 +197,63 @@ impl App {
         if self.settings.window_size != Some(size) {
             self.settings.window_size = Some(size);
             self.mark_settings_dirty(ctx);
+        }
+    }
+
+    // --- system tray --------------------------------------------------------
+
+    /// Keep the tray icon in sync with the close-to-tray setting: build it
+    /// when enabled (once, on the main thread) and drop it when disabled.
+    fn sync_tray(&mut self) {
+        if self.settings.close_to_tray {
+            if self.tray.is_none() && !self.tray_failed {
+                match tray::create() {
+                    Ok(tray) => self.tray = Some(tray),
+                    Err(e) => {
+                        self.tray_failed = true;
+                        self.status = format!("tray icon unavailable: {e:#}");
+                        self.push_log(LogKind::Err, self.status.clone());
+                    }
+                }
+            }
+        } else if self.tray.is_some() {
+            self.tray = None;
+            self.tray_failed = false;
+        }
+    }
+
+    /// Drain tray icon / menu actions. The tray handlers already requested a
+    /// repaint, so even a hidden window gets a logic pass to run this.
+    fn poll_tray(&mut self, ctx: &egui::Context) {
+        while let Ok(action) = self.tray_rx.try_recv() {
+            match action {
+                TrayAction::Show => {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                    ctx.request_repaint();
+                }
+                TrayAction::Quit => {
+                    // Let the resulting close request through the close-to-tray
+                    // guard (the handler would otherwise hide the window again).
+                    self.quitting = true;
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                    ctx.request_repaint();
+                }
+            }
+        }
+    }
+
+    /// Turn a window close request into "hide to tray" while close-to-tray is
+    /// on and the tray icon actually exists — without an icon, hiding would
+    /// strand the window with no way to bring it back.
+    fn handle_close_request(&mut self, ctx: &egui::Context) {
+        if !ctx.input(|i| i.viewport().close_requested()) {
+            return;
+        }
+        if self.settings.close_to_tray && !self.quitting && self.tray.is_some() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
         }
     }
 
@@ -344,7 +417,10 @@ impl eframe::App for App {
             self.theme_applied = true;
         }
         self.capture_window_size(ctx, frame);
+        self.sync_tray();
+        self.poll_tray(ctx);
         self.poll(ctx);
+        self.handle_close_request(ctx);
         self.flush_settings_if_due();
     }
 
@@ -1113,6 +1189,33 @@ impl App {
                             ui.label(theme::meta(format!("engine version: {v}")));
                         }
                     });
+                });
+
+                ui.add_space(12.0);
+
+                // System tray section (framed)
+                framed_section(ui, "System tray", |ui| {
+                    let mut close_to_tray = self.settings.close_to_tray;
+                    let changed = ui
+                        .horizontal(|ui| {
+                            theme_checkbox(ui, &mut close_to_tray, "Close to system tray")
+                        })
+                        .inner;
+                    if changed {
+                        self.settings.close_to_tray = close_to_tray;
+                        // Let the next logic pass (re)try building the icon.
+                        self.tray_failed = false;
+                        self.mark_settings_dirty(ui.ctx());
+                    }
+                    ui.add_space(6.0);
+                    ui.label(
+                        theme::hint(
+                            "When enabled, closing the window hides RuststrataUI to the \
+                             system tray instead of quitting. Click the tray icon (or choose \
+                             Show RuststrataUI) to reopen it; choose Quit from the tray menu \
+                             to exit.",
+                        ),
+                    );
                 });
 
                 ui.add_space(12.0);
