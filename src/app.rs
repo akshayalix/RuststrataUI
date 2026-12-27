@@ -723,7 +723,7 @@ impl App {
                         .show(ui, |ui| {
                             egui::Grid::new(*section)
                                 .num_columns(2)
-                                .spacing([12.0, 8.0])
+                                .spacing([20.0, 12.0])
                                 .show(ui, |ui| {
                                     for spec in section_specs {
                                         self.render_arg(ui, spec);

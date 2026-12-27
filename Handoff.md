@@ -1,15 +1,16 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-27 — **0.8.0**:
-> CLI argument spec synced to rustingstrata 1.9.1 (new control-vector,
-> PLE-row, host-KV and parity/perf options; refreshed tooltips/enums).
-> Not yet built here (no-build rule); awaiting the user's build + tag
-> approval. 0.7.0 (window position), 0.6.0 (close-to-tray) and 0.5.8
-> (MIT `LICENSE`) are also still untagged. Follows 0.5.7 (tagged `v0.5.7`).
-> Remaining (optional): deeper runtime checks against a real GGUF, then
-> live-engine verification; re-verify the "MB of VRAM free" log format
-> (serve emits none in the field).
+> commit** (see `AGENTS.md`). Last updated: 2026-12-27 — **0.8.1**:
+> Run-tab argument grid spacing increased (20×12) so labels and input fields
+> are no longer cramped. Follows 0.8.0 (CLI argument spec synced to
+> rustingstrata 1.9.1 — new control-vector, PLE-row, host-KV and
+> parity/perf options; refreshed tooltips/enums). Neither 0.8.x is built here
+> (no-build rule); awaiting the user's build + tag approval. 0.7.0 (window
+> position), 0.6.0 (close-to-tray) and 0.5.8 (MIT `LICENSE`) are also still
+> untagged. Follows 0.5.7 (tagged `v0.5.7`). Remaining (optional): deeper
+> runtime checks against a real GGUF, then live-engine verification;
+> re-verify the "MB of VRAM free" log format (serve emits none in the field).
 
 ## Current state
 
@@ -118,9 +119,14 @@ the repo held no LICENSE file; the standard MIT text (Copyright (c) 2026
 akshayalix) is now at the root and the README points at it. No code changes.
 See **0.5.8 — MIT license file** below.
 
-**0.8.0 (this pass) — CLI argument spec synced to rustingstrata 1.9.1**,
-written 2026-12-27 on user request ("update the cli args/flags with latest
-version"). `rust.exe --version` reports **rustingstrata 1.9.1**; `serve --help`
+**0.8.1 (this pass) — Run-tab argument grid spacing**, written 2026-12-27
+after the user's screenshot showed the option labels and entry fields packed
+too tightly. The two-column argument grid spacing in `src/app.rs` moved from
+`[12.0, 8.0]` to `[20.0, 12.0]` points. Version 0.8.0 → 0.8.1. See
+**0.8.1 — Run-tab argument grid spacing** below.
+
+**0.8.0 — CLI argument spec synced to rustingstrata 1.9.1**, written
+2026-12-27 on user request ("update the cli args/flags with latest version"). `rust.exe --version` reports **rustingstrata 1.9.1**; `serve --help`
 (and `chat --help`) were re-transcribed into `src/cli_spec.rs`. New options:
 `--ple-rows`, the control-vector group (`--control-vector`,
 `--control-vector-scaled`, `--control-vector-layer-range`, `--cvec-mode`,
@@ -175,13 +181,16 @@ spec synced to rustingstrata 1.9.1** below.
 | `225636f` | chore: add MIT license file + README section (0.5.8) |
 | `bc5395f` | feat: close to system tray — toggle + tray icon/menu (0.6.0) |
 | `8f1219a` | feat: remember last window position across monitors (0.7.0) |
-| *(this commit)* | feat: sync CLI argument spec to rustingstrata 1.9.1 (0.8.0) |
+| `7552fed` | feat: sync CLI argument spec to rustingstrata 1.9.1 (0.8.0) |
+| *(this commit)* | fix: add breathing room to Run tab argument grid (0.8.1) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.8.0** (CLI argument spec synced to rustingstrata 1.9.1) —
-committed 2026-12-27, awaiting the user's build + confirmation before a tag.
+**Version:** **0.8.1** (Run-tab argument grid spacing) — committed
+2026-12-27, awaiting the user's build + confirmation before a tag. `0.8.0`
+(CLI argument spec synced to rustingstrata 1.9.1) committed 2026-12-27
+(`7552fed`), untagged, awaiting the user's build + confirmation.
 `0.7.0` (window position persistence across monitors) committed 2026-12-26
 (`8f1219a`), untagged, awaiting the user's build + confirmation.
 `0.6.0` (close to system tray) committed 2026-12-26 (`bc5395f`), untagged,
@@ -210,6 +219,15 @@ screenshots). `/.tmp_img/` stays in `.gitignore` as a guard for future scratch.
 **Open:** the repo has **no committed `Cargo.lock`** (never tracked, not
 ignored); the user will add one from their build sandbox for reproducible
  dependency versions.
+
+## 0.8.1 — Run-tab argument grid spacing (2026-12-27)
+
+User feedback with a screenshot of the Model section: the entry fields/options
+are too close to the option labels. `src/app.rs` `render_run_tab`'s two-column
+`Grid` spacing changed from `[12.0, 8.0]` to `[20.0, 12.0]` points, adding
+horizontal room between the label and its field and a slightly taller vertical
+gap between rows. Version 0.8.0 → 0.8.1; `CHANGELOG.md` entry added.
+Unverified visually here (no-build rule); the user's build will confirm.
 
 ## 0.8.0 — CLI argument spec synced to rustingstrata 1.9.1 (2026-12-27)
 
@@ -958,6 +976,10 @@ exactly who resolves the role style and when.
     flags were not exercised against the engine here; if `--kv` typing or the
     `FIRST LAST` pair is wrong, the engine's own CLI error appears in the Log
     tab.
+14. **0.8.1 grid spacing is visually unverified** (no-build rule). Watch for
+    the field column becoming too narrow at the 940×620 minimum window size
+    after the extra 8 points of horizontal spacing; the values live in
+    `render_run_tab`'s `.spacing([20.0, 12.0])`.
 
 ## Next steps (in order)
 
@@ -1002,12 +1024,13 @@ exactly who resolves the role style and when.
     opening off-screen. Check mixed-DPI monitors if available. Report compile
     errors (direct `winit` dependency / `window.rs`) before tagging `v0.7.0`
     (also `v0.6.0`/`v0.5.8` untagged).
-12. **User rebuilds 0.8.0 and checks the updated Run tab**: confirm the new
+12. **User rebuilds 0.8.1 and checks the updated Run tab**: confirm the new
     Control vectors section and 1.9.1 options render, the two-token
     `--control-vector-layer-range` preview shows `FIRST LAST` as separate
-    tokens, and the `--kv` / `--reasoning-effort` text fields and `q5` cache
-    dropdown options work. Report compile errors before tagging `v0.8.0`
-    (also `v0.7.0`/`v0.6.0`/`v0.5.8` untagged).
+    tokens, the `--kv` / `--reasoning-effort` text fields and `q5` cache
+    dropdown options work, and the argument grid now has comfortable space
+    between labels, fields and rows. Report compile errors before tagging
+    `v0.8.1` (also `v0.8.0`/`v0.7.0`/`v0.6.0`/`v0.5.8` untagged).
 
 ## How to resume
 

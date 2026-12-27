@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.8.1] - 2026-12-27
+
+### Fixed
+- **Run tab argument grid is less cramped.** Increased the two-column grid
+  spacing from 12×8 to 20×12 points: option labels now have more breathing room
+  before their input fields, and rows are a little taller with a clearer gap
+  between successive options.
+
 ## [0.8.0] - 2026-12-27
 
 ### Added
