@@ -3,14 +3,14 @@
 A native GUI front-end for the `rust.exe` (rustingstrata) inference engine CLI,
 built with [egui/eframe](https://github.com/emilk/egui).
 
-- **Target CLI:** `rust.exe` — rustingstrata **1.8.5** (Windows x86_64)
+- **Target CLI:** `rust.exe` — rustingstrata **1.9.1** (Windows x86_64)
 - **GUI version:** see `Cargo.toml` / `CHANGELOG.md` (SemVer + git tags)
 - **Build toolchain:** Rust **1.95+** (edition 2024; required by `sysinfo` 0.40 and `eframe` 0.38)
 
 ## Features
 
 - **Run tab** — the CLI's argument surface as a form, generated from a declarative
-  spec (`src/cli_spec.rs`, transcribed from `rust.exe <cmd> --help` of v1.8.5):
+  spec (`src/cli_spec.rs`, transcribed from `rust.exe serve --help` of v1.9.1):
   - booleans as toggle buttons, values as input fields, enums as dropdowns
   - file arguments (`--model`, `--ple`, `--mmproj`, `--mtp-model`, …) with
     native **Browse** buttons (GGUF filter)

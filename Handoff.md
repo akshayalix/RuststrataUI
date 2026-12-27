@@ -1,13 +1,15 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-26 — **0.7.0**:
-> remember window position across launches, including multi-monitor layouts.
+> commit** (see `AGENTS.md`). Last updated: 2026-12-27 — **0.8.0**:
+> CLI argument spec synced to rustingstrata 1.9.1 (new control-vector,
+> PLE-row, host-KV and parity/perf options; refreshed tooltips/enums).
 > Not yet built here (no-build rule); awaiting the user's build + tag
-> approval. 0.6.0 (close-to-tray) and 0.5.8 (MIT `LICENSE`) are also still
-> untagged. Follows 0.5.7 (tagged `v0.5.7`). Remaining (optional): deeper
-> runtime checks against a real GGUF, then live-engine verification;
-> re-verify the "MB of VRAM free" log format (serve emits none in the field).
+> approval. 0.7.0 (window position), 0.6.0 (close-to-tray) and 0.5.8
+> (MIT `LICENSE`) are also still untagged. Follows 0.5.7 (tagged `v0.5.7`).
+> Remaining (optional): deeper runtime checks against a real GGUF, then
+> live-engine verification; re-verify the "MB of VRAM free" log format
+> (serve emits none in the field).
 
 ## Current state
 
@@ -116,6 +118,19 @@ the repo held no LICENSE file; the standard MIT text (Copyright (c) 2026
 akshayalix) is now at the root and the README points at it. No code changes.
 See **0.5.8 — MIT license file** below.
 
+**0.8.0 (this pass) — CLI argument spec synced to rustingstrata 1.9.1**,
+written 2026-12-27 on user request ("update the cli args/flags with latest
+version"). `rust.exe --version` reports **rustingstrata 1.9.1**; `serve --help`
+(and `chat --help`) were re-transcribed into `src/cli_spec.rs`. New options:
+`--ple-rows`, the control-vector group (`--control-vector`,
+`--control-vector-scaled`, `--control-vector-layer-range`, `--cvec-mode`,
+`--cvec-dir`, `--cvec-off`), `--llama-numerics`, `--verbose`,
+`--fixed-experts`, `--tail-skip` and `--kv-host`. No flags were removed.
+`--k`/`--v` gained `q5`, `--kv` and `--reasoning-effort` became free-text
+fields for K-V pairs and numeric efforts, and a two-token `arity` handles
+`--control-vector-layer-range <FIRST> <LAST>`. See **0.8.0 — CLI argument
+spec synced to rustingstrata 1.9.1** below.
+
 **Repo:** local git, branch `master`. Commits:
 
 | Commit | What |
@@ -159,13 +174,16 @@ See **0.5.8 — MIT license file** below.
 | `38ac567` | docs: tag v0.5.7 (user-approved) — tag `v0.5.7` |
 | `225636f` | chore: add MIT license file + README section (0.5.8) |
 | `bc5395f` | feat: close to system tray — toggle + tray icon/menu (0.6.0) |
-| *(this commit)* | feat: remember last window position across monitors (0.7.0) |
+| `8f1219a` | feat: remember last window position across monitors (0.7.0) |
+| *(this commit)* | feat: sync CLI argument spec to rustingstrata 1.9.1 (0.8.0) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.7.0** (window position persistence across monitors) —
-committed 2026-12-26, awaiting the user's build + confirmation before a tag.
+**Version:** **0.8.0** (CLI argument spec synced to rustingstrata 1.9.1) —
+committed 2026-12-27, awaiting the user's build + confirmation before a tag.
+`0.7.0` (window position persistence across monitors) committed 2026-12-26
+(`8f1219a`), untagged, awaiting the user's build + confirmation.
 `0.6.0` (close to system tray) committed 2026-12-26 (`bc5395f`), untagged,
 awaiting the user's build + confirmation. `0.5.8` (MIT license)
 committed 2026-12-25 (`225636f`), untagged, awaiting the user's build +
@@ -192,6 +210,61 @@ screenshots). `/.tmp_img/` stays in `.gitignore` as a guard for future scratch.
 **Open:** the repo has **no committed `Cargo.lock`** (never tracked, not
 ignored); the user will add one from their build sandbox for reproducible
  dependency versions.
+
+## 0.8.0 — CLI argument spec synced to rustingstrata 1.9.1 (2026-12-27)
+
+User request: "let update the cli args/flags with latest version. you can
+find the 'rust.exe' in root of project."
+
+### What changed
+
+- Source of truth: the root `rust.exe` reports **rustingstrata 1.9.1**;
+  `rust.exe serve --help` and `rust.exe chat --help` were re-read and
+  `src/cli_spec.rs` re-transcribed. No 1.8.5 flags were removed.
+- New options in `src/cli_spec.rs`:
+  - **Model** — `--ple-rows <auto|ram|disk>` (dropdown).
+  - **New "Control vectors" section** — `--control-vector <FILE>` (GGUF file
+    picker, repeatable with `;`), `--control-vector-scaled <FILE:SCALE>`
+    (repeatable text), `--control-vector-layer-range <FIRST> <LAST>` (pair),
+    `--cvec-mode <add|project>` (dropdown), `--cvec-dir <per-layer|single:N>`
+    (text), `--cvec-off` (flag).
+  - **Hardware** — `--llama-numerics` (flag), `--verbose` (flag),
+    `--fixed-experts` (flag), `--tail-skip <R>` (number).
+  - **Context & cache** — `--kv-host <all|N>` (text).
+- Updated existing options:
+  - `KV_OPTIONS` now includes `q5` (the 1.9.1 `--k`/`--v` possible-values
+    list is f16, q8, q5, q4, q2, turbo4, turbo3, turbo2).
+  - `--kv` changed from a fixed dropdown to a free-text field so K-V pairs
+    such as `f16-q8` can be entered (the 1.9.1 help documents pairs).
+  - `--reasoning-effort` changed from a fixed dropdown to free text so the
+    new numeric form (`0`..`0.99`, Inkling 2) is accepted alongside the named
+    levels.
+  - All tooltips refreshed from the 1.9.1 help (new defaults: `--ctx` 4096,
+    `--max-waiting` no limit, `--max-body` 8 MiB, `--dry-base` 1.75,
+    `--dry-allowed-length` 2, `--status-interval` 500ms; updated `--ple`,
+    `--arena`, `--prompt-cache`, `--router`, `--api-keys`, `--mcp`,
+    `--slot-save-path`, etc.).
+- Two-token option support: `ArgSpec` gained `arity: usize` (1 everywhere
+  except `pair()` → 2), `build_argv` splits an `arity > 1` value on
+  whitespace so `--control-vector-layer-range` emits
+  `--control-vector-layer-range FIRST LAST` (preset files round-trip
+  `control-vector-layer-range = FIRST LAST` unchanged). `app.rs` shows the
+  hint `FIRST LAST` for such fields.
+- Docs: module doc, `AGENTS.md` CLI-surface note and `README.md` target
+  version moved to 1.9.1; `Cargo.toml` 0.7.0 → 0.8.0; `CHANGELOG.md` 0.8.0
+  entry added.
+
+### Verification / notes
+
+- Static review only (no-build rule). New code paths mirror the existing
+  constructors/match arms; `ArgSpec` literals all updated with `arity`.
+- Telemetry parsers were **not** changed: they still target the 1.8.5-verified
+  log formats and wait for a live 1.9.1 run to re-verify.
+- Known limitation unchanged: bare `--mtp` (optional value) still cannot be
+  expressed; `--think` / `--preserve-thinking` remain true/false dropdowns
+  (explicit values only). Both remain documented in README/help.
+- `README.md` still describes some pre-0.5 UI features (stdin box, raw
+  metrics); left untouched as out of scope for this pass.
 
 ## 0.7.0 — remember window position across monitors (2026-12-26)
 
@@ -771,9 +844,10 @@ exactly who resolves the role style and when.
   anyhow, crossbeam-channel, regex, dirs, tray-icon 0.29, png 0.18,
   winit 0.30.
   Rust 1.95+ / edition 2024.
-- `src/cli_spec.rs` — declarative spec of ~60 options for chat/serve
-  (transcribed from `rust.exe --help` of 1.8.5), argv builder, preset
-  read/write in the engine's `name = value` format.
+- `src/cli_spec.rs` — declarative spec of ~70 options for chat/serve
+  (transcribed from `rust.exe serve --help` of 1.9.1), argv builder (including
+  repeatable and two-token options), preset read/write in the engine's
+  `name = value` format.
 - `src/runner.rs` — spawn with piped stdio, line-reader threads, chat stdin
   pipe, `taskkill /T /F` tree-kill on Windows.
 - `src/telemetry.rs` — ANSI stripper, speed-log regex parsers, serve HTTP
@@ -877,6 +951,13 @@ exactly who resolves the role style and when.
     off-screen position ever survives, delete `window_position` (or the whole
     `settings.json`) to reset. `ViewportBuilder::with_position` was avoided on
     purpose because of winit's creation-monitor scale conversion.
+13. **0.8.0 CLI-spec sync is unverified by a build** (no-build rule). Low risk
+    (spec constructors + a match guard in `render_arg`), but if the build
+    complains, check the new `ArgSpec.arity` field initializers and the
+    `Kind::Text | Kind::Number` hint match in `src/app.rs`. The new 1.9.1
+    flags were not exercised against the engine here; if `--kv` typing or the
+    `FIRST LAST` pair is wrong, the engine's own CLI error appears in the Log
+    tab.
 
 ## Next steps (in order)
 
@@ -921,6 +1002,12 @@ exactly who resolves the role style and when.
     opening off-screen. Check mixed-DPI monitors if available. Report compile
     errors (direct `winit` dependency / `window.rs`) before tagging `v0.7.0`
     (also `v0.6.0`/`v0.5.8` untagged).
+12. **User rebuilds 0.8.0 and checks the updated Run tab**: confirm the new
+    Control vectors section and 1.9.1 options render, the two-token
+    `--control-vector-layer-range` preview shows `FIRST LAST` as separate
+    tokens, and the `--kv` / `--reasoning-effort` text fields and `q5` cache
+    dropdown options work. Report compile errors before tagging `v0.8.0`
+    (also `v0.7.0`/`v0.6.0`/`v0.5.8` untagged).
 
 ## How to resume
 

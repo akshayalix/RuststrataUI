@@ -768,6 +768,7 @@ impl App {
                 };
                 let hint = match spec.kind {
                     Kind::Number => "number",
+                    _ if spec.arity > 1 => "FIRST LAST",
                     _ => "",
                 };
                 if ui

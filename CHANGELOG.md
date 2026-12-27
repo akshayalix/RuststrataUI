@@ -3,6 +3,33 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.8.0] - 2026-12-27
+
+### Added
+- **CLI argument surface updated to rustingstrata 1.9.1.** `src/cli_spec.rs`
+  re-transcribed from `rust.exe serve --help` (and cross-checked with
+  `chat --help`), adding the new options to the Run tab:
+  - Model: `--ple-rows` (`auto`, `ram`, `disk`).
+  - New **Control vectors** section: `--control-vector` and
+    `--control-vector-scaled` (repeatable with `;`),
+    `--control-vector-layer-range` (entered as `FIRST LAST` and emitted as two
+    separate argv tokens), `--cvec-mode` (`add`, `project`), `--cvec-dir`, and
+    `--cvec-off`.
+  - Hardware: `--llama-numerics`, `--verbose`, `--fixed-experts`, and
+    `--tail-skip`.
+  - Context & cache: `--kv-host` (`all` or a layer index).
+- **Expanded value support for existing options:** `--k` / `--v` dropdowns now
+  include `q5`; `--kv` is a free-text field so K-V pairs like `f16-q8` can be
+  entered; `--reasoning-effort` is a free-text field so numeric efforts
+  (`0`..`0.99` for Inkling 2) are accepted alongside the named levels.
+- All option tooltips refreshed from the 1.9.1 help text (new defaults,
+  examples and value descriptions).
+
+### Changed
+- `ArgSpec` carries an `arity` (1 except the two-token
+  `--control-vector-layer-range`) and the argv builder splits such values on
+  whitespace; preset load/save round-trips them unchanged.
+
 ## [0.7.0] - 2026-12-26
 
 ### Added
