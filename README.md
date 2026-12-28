@@ -41,9 +41,13 @@ In your build sandbox, from this directory:
 cargo build --release
 ```
 
-Then place `rust.exe` next to `target/release/ruststrata-ui.exe` (or set the
-path in the GUI's Settings tab). Nothing is pre-built or pre-installed in this
-repository.
+**Rename the engine to `rust.exe`:** when the Settings path is empty, the GUI
+looks for the rustingstrata executable as `rust.exe` next to
+`ruststrata-ui.exe`, so rename the downloaded binary (the release ships it
+under a different name) before placing it beside
+`target/release/ruststrata-ui.exe`. To keep the original filename instead,
+point **Settings → Engine (rust.exe) → Path** at the file. Nothing is
+pre-built or pre-installed in this repository.
 
 ## Layout
 

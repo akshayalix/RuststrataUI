@@ -191,7 +191,8 @@ spec synced to rustingstrata 1.9.1** below.
 | `7552fed` | feat: sync CLI argument spec to rustingstrata 1.9.1 (0.8.0) |
 | `71340f7` | fix: add breathing room to Run tab argument grid (0.8.1) |
 | `10821ac` | feat: selectable accent color — Settings swatch picker (0.9.0) |
-| *(this commit)* | docs: README screenshot + record the clean 0.9.0 build |
+| `bf94310` | docs: README screenshot + record the clean 0.9.0 build |
+| *(this commit)* | docs: README note — rename the engine to `rust.exe` |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
@@ -298,6 +299,12 @@ selected-row marker). The user also placed three tab screenshots in
 `assets/screenshots/` (`rust-interface.png` — Run tab, `rust-dashboard.png`,
 `rust-settings.png`); the Run-tab shot is embedded at the top of `README.md`.
 The tag awaits explicit approval per the release convention.
+
+Docs follow-up (same day): the README's **Building** section now spells out
+that the downloaded rustingstrata executable must be **renamed to `rust.exe`**
+(the GUI's default engine lookup, with an empty Settings path, expects that
+filename next to the GUI exe); keeping another filename works via
+**Settings → Engine (rust.exe) → Path**.
 
 ## 0.8.1 — Run-tab argument grid spacing (2026-12-27)
 
