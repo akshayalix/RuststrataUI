@@ -79,6 +79,12 @@ assets/
 - `/metrics` and `/v1/vram` response schemas are undocumented, so they are
   displayed raw until field names are confirmed against a live server.
 
+## Credits
+
+This GUI is a front-end for the original **Rusting Strata** inference engine —
+all credit for the engine itself goes to its authors:
+[https://github.com/RustingStudio/RustingStrata](https://github.com/RustingStudio/RustingStrata).
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

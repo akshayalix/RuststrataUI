@@ -6,6 +6,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follo
 ## [0.10.0] - 2026-12-28
 
 ### Added
+- README **Credits** section attributing the engine to the original
+  Rusting Strata project (https://github.com/RustingStudio/RustingStrata).
 - **Smooth dashboard graph updates.** Every dashboard sparkline (Speed, GPU,
   VRAM, CPU, System RAM) now eases from its previous curve to the newly
   sampled curve over ~400 ms (ease-out cubic) instead of snapping to the new

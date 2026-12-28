@@ -2,7 +2,9 @@
 
 > Single source of truth for project state. **Update this file in every
 > commit** (see `AGENTS.md`). Last updated: 2026-12-28 — **0.10.0**
-> (smooth dashboard graph interpolation) awaits the user's build; **0.9.1**
+> (smooth dashboard graph interpolation; its pass also gained the README
+> credits section for the original Rusting Strata repo) awaits the user's
+> build; **0.9.1**
 > (engine auto-discovery fallback: `rust.exe`, then the released
 > `rustingstrata-windows-x86_64.exe`) is untagged, awaiting build; **0.9.0**
 > (selectable accent color) is built and user-confirmed and its tag awaits
@@ -222,7 +224,8 @@ spec synced to rustingstrata 1.9.1** below.
 | `8bf8b11` | feat: engine auto-discovery fallback — `rust.exe`, then `rustingstrata-windows-x86_64.exe` (0.9.1) |
 | `c1569db` | feat: smooth dashboard graph curves — monotone cubic sparklines (0.10.0) |
 | `f068560` | feat: animate dashboard graph updates — eased transitions between samples (0.10.0) |
-| *(this commit)* | docs: README — Terminal tab renamed to Log tab (0.10.0) |
+| `9679786` | docs: README — Terminal tab renamed to Log tab (0.10.0) |
+| *(this commit)* | docs: README credits section for the original Rusting Strata repo (0.10.0, no version bump) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
@@ -306,7 +309,11 @@ state, not (only) a curved line shape. The app-icon request was withdrawn:
 - `README.md`: the feature list now calls the **Terminal tab** the **Log tab**
   (matching the 0.5.1 rename) and drops the removed interactive `chat` stdin
   box note, describing the actual toolbar (autoscroll toggle, line count,
-  Clear button).
+  Clear button). Docs follow-up (user request): a **Credits** section above
+  License attributing the engine to the original Rusting Strata repo
+  (https://github.com/RustingStudio/RustingStrata). The version bump to
+  0.10.1 was **reverted** — README-only tweaks ride under 0.10.0 instead,
+  per the user's preference.
 
 ### Verification (no-build rule)
 
