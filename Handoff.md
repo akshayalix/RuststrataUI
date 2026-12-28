@@ -1,12 +1,12 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-28 — **0.9.0**:
-> selectable accent color (Settings → Color / Accent): six-swatch picker,
-> runtime accent palette replacing the fixed lime tokens, persisted in
-> settings.json. Follows 0.8.1 (Run-tab grid spacing) and 0.8.0 (CLI argument
-> spec synced to rustingstrata 1.9.1). None of 0.9.x / 0.8.x are built here
-> (no-build rule); awaiting the user's build + tag approval. 0.7.0 (window
+> commit** (see `AGENTS.md`). Last updated: 2026-12-28 — **0.9.0**
+> (selectable accent color) is **built and user-confirmed** ("build successful
+> and everything is working"); the tag awaits explicit approval. The README
+> now embeds the 0.9.0 Run-tab screenshot from `assets/screenshots/`. Follows
+> 0.8.1 (Run-tab grid spacing) and 0.8.0 (CLI argument spec synced to
+> rustingstrata 1.9.1); neither 0.9.x nor 0.8.x is tagged yet. 0.7.0 (window
 > position), 0.6.0 (close-to-tray) and 0.5.8 (MIT `LICENSE`) are also still
 > untagged. Follows 0.5.7 (tagged `v0.5.7`). Remaining (optional): deeper
 > runtime checks against a real GGUF, then live-engine verification;
@@ -190,13 +190,15 @@ spec synced to rustingstrata 1.9.1** below.
 | `8f1219a` | feat: remember last window position across monitors (0.7.0) |
 | `7552fed` | feat: sync CLI argument spec to rustingstrata 1.9.1 (0.8.0) |
 | `71340f7` | fix: add breathing room to Run tab argument grid (0.8.1) |
-| *(this commit)* | feat: selectable accent color — Settings swatch picker (0.9.0) |
+| `10821ac` | feat: selectable accent color — Settings swatch picker (0.9.0) |
+| *(this commit)* | docs: README screenshot + record the clean 0.9.0 build |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.9.0** (selectable accent color) — committed
-2026-12-28, awaiting the user's build + confirmation before a tag. `0.8.1`
+**Version:** **0.9.0** (selectable accent color) — committed 2026-12-28
+(`10821ac`), **built and user-confirmed 2026-12-28** ("build successful and
+everything is working"), untagged pending explicit tag approval. `0.8.1`
 (Run-tab argument grid spacing) committed 2026-12-27 (`71340f7`), untagged,
 awaiting the user's build + confirmation. `0.8.0`
 (CLI argument spec synced to rustingstrata 1.9.1) committed 2026-12-27
@@ -286,6 +288,16 @@ the selected one — replacing the hard-coded lime accent.
   both have `self.accent` in scope at their call sites.
 - Visual result (ring placement, swatch spacing) unverified here — the
   user's build will confirm.
+
+### Build confirmation
+
+2026-12-28: the user built 0.9.0 in their sandbox — **clean build, everything
+working** ("build successful and everything is working"); their screenshot
+shows the orange accent applied across the shell (brand dot, START button,
+selected-row marker). The user also placed three tab screenshots in
+`assets/screenshots/` (`rust-interface.png` — Run tab, `rust-dashboard.png`,
+`rust-settings.png`); the Run-tab shot is embedded at the top of `README.md`.
+The tag awaits explicit approval per the release convention.
 
 ## 0.8.1 — Run-tab argument grid spacing (2026-12-27)
 

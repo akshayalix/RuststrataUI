@@ -3,6 +3,8 @@
 A native GUI front-end for the `rust.exe` (rustingstrata) inference engine CLI,
 built with [egui/eframe](https://github.com/emilk/egui).
 
+![RuststrataUI v0.9.0 — Run tab with the orange accent selected](assets/screenshots/rust-interface.png)
+
 - **Target CLI:** `rust.exe` — rustingstrata **1.9.1** (Windows x86_64)
 - **GUI version:** see `Cargo.toml` / `CHANGELOG.md` (SemVer + git tags)
 - **Build toolchain:** Rust **1.95+** (edition 2024; required by `sysinfo` 0.40 and `eframe` 0.38)
