@@ -3,6 +3,29 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.9.0] - 2026-12-28
+
+### Added
+- **Selectable accent color (Settings → Color / Accent).** New framed section
+  with the hint "Highlights selections and active controls" and a row of six
+  circular swatches — Violet `#8A7BFF`, Cyan `#3DD6FF`, Orange `#FF9A3D`,
+  Green `#3DFF8A`, Pink `#FF5CA5`, Lime `#C6FF3D` (default) — a ring around
+  the selected hue and a name tooltip on hover. The accent now drives the
+  brand dot, the START button, the selected-row marker in the sidebar, the
+  RUNNING status dot, checkbox fills and check marks, sparkline curves / dots
+  / area fills, and egui's link color. The choice is saved as `accent` in
+  `settings.json`; a missing or unknown name falls back to lime.
+
+### Changed
+- The accent is now a runtime palette (`theme::Accent`) derived from the
+  chosen hue instead of fixed `ACCENT_*` constants: hover lightens 15% toward
+  white, and the soft / edge / chart-area washes are alpha tints of the base
+  using the same alphas as the old lime tokens. Foreground on accent fills
+  stays black — every offered hue keeps at least ≈6:1 contrast against black
+  (the darkest, violet, included). The old `color::ACCENT*` / `CHART_AREA`
+  constants were replaced by `DEFAULT_BASE`, `ACCENT_OPTIONS` and the
+  `resolve` / `from_base` / `set_accent` helpers.
+
 ## [0.8.1] - 2026-12-27
 
 ### Fixed

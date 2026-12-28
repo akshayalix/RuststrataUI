@@ -54,6 +54,11 @@ pub struct Settings {
     /// instead of quitting. Off by default; older settings files load false.
     #[serde(default)]
     pub close_to_tray: bool,
+    /// Saved accent hue name (one of `theme::ACCENT_OPTIONS`, e.g. `"Violet"`);
+    /// empty or unknown means the default lime. Older settings files load it
+    /// as empty. Resolved to the full palette in `App::new` via `theme::resolve`.
+    #[serde(default)]
+    pub accent: String,
 }
 
 impl Settings {

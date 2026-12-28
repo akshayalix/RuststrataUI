@@ -1,11 +1,11 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-27 — **0.8.1**:
-> Run-tab argument grid spacing increased (20×12) so labels and input fields
-> are no longer cramped. Follows 0.8.0 (CLI argument spec synced to
-> rustingstrata 1.9.1 — new control-vector, PLE-row, host-KV and
-> parity/perf options; refreshed tooltips/enums). Neither 0.8.x is built here
+> commit** (see `AGENTS.md`). Last updated: 2026-12-28 — **0.9.0**:
+> selectable accent color (Settings → Color / Accent): six-swatch picker,
+> runtime accent palette replacing the fixed lime tokens, persisted in
+> settings.json. Follows 0.8.1 (Run-tab grid spacing) and 0.8.0 (CLI argument
+> spec synced to rustingstrata 1.9.1). None of 0.9.x / 0.8.x are built here
 > (no-build rule); awaiting the user's build + tag approval. 0.7.0 (window
 > position), 0.6.0 (close-to-tray) and 0.5.8 (MIT `LICENSE`) are also still
 > untagged. Follows 0.5.7 (tagged `v0.5.7`). Remaining (optional): deeper
@@ -119,7 +119,14 @@ the repo held no LICENSE file; the standard MIT text (Copyright (c) 2026
 akshayalix) is now at the root and the README points at it. No code changes.
 See **0.5.8 — MIT license file** below.
 
-**0.8.1 (this pass) — Run-tab argument grid spacing**, written 2026-12-27
+**0.9.0 (this pass) — selectable accent color**, written 2026-12-28 from the
+user's reference screenshot: a Settings **Color / Accent** section with six
+circular swatches (violet, cyan, orange, green, pink, lime-default) and a
+selection ring; the formerly hard-coded lime accent is now a runtime palette
+(`theme::Accent`) derived from the chosen hue and persisted as `accent` in
+settings.json. See **0.9.0 — selectable accent color** below.
+
+**0.8.1 — Run-tab argument grid spacing**, written 2026-12-27
 after the user's screenshot showed the option labels and entry fields packed
 too tightly. The two-column argument grid spacing in `src/app.rs` moved from
 `[12.0, 8.0]` to `[20.0, 12.0]` points. Version 0.8.0 → 0.8.1. See
@@ -182,13 +189,16 @@ spec synced to rustingstrata 1.9.1** below.
 | `bc5395f` | feat: close to system tray — toggle + tray icon/menu (0.6.0) |
 | `8f1219a` | feat: remember last window position across monitors (0.7.0) |
 | `7552fed` | feat: sync CLI argument spec to rustingstrata 1.9.1 (0.8.0) |
-| *(this commit)* | fix: add breathing room to Run tab argument grid (0.8.1) |
+| `71340f7` | fix: add breathing room to Run tab argument grid (0.8.1) |
+| *(this commit)* | feat: selectable accent color — Settings swatch picker (0.9.0) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.8.1** (Run-tab argument grid spacing) — committed
-2026-12-27, awaiting the user's build + confirmation before a tag. `0.8.0`
+**Version:** **0.9.0** (selectable accent color) — committed
+2026-12-28, awaiting the user's build + confirmation before a tag. `0.8.1`
+(Run-tab argument grid spacing) committed 2026-12-27 (`71340f7`), untagged,
+awaiting the user's build + confirmation. `0.8.0`
 (CLI argument spec synced to rustingstrata 1.9.1) committed 2026-12-27
 (`7552fed`), untagged, awaiting the user's build + confirmation.
 `0.7.0` (window position persistence across monitors) committed 2026-12-26
@@ -219,6 +229,63 @@ screenshots). `/.tmp_img/` stays in `.gitignore` as a guard for future scratch.
 **Open:** the repo has **no committed `Cargo.lock`** (never tracked, not
 ignored); the user will add one from their build sandbox for reproducible
  dependency versions.
+
+## 0.9.0 — selectable accent color (2026-12-28)
+
+User request with a reference screenshot: a Settings row labeled COLOR /
+ACCENT (hint "Highlights selections and active controls") with a row of six
+circular swatches (violet, cyan, orange, green, pink, lime) and a ring around
+the selected one — replacing the hard-coded lime accent.
+
+### What changed
+
+- `src/theme.rs`: the fixed `color::ACCENT*` / `CHART_AREA` constants are
+  gone, replaced by a runtime accent system:
+  - `DEFAULT_BASE` (lime `#C6FF3D`) + `ACCENT_OPTIONS`: six `(name, base)`
+    pairs in swatch order — Violet `#8A7BFF`, Cyan `#3DD6FF`, Orange
+    `#FF9A3D`, Green `#3DFF8A` (bright spring green, distinct from the
+    SUCCESS tone `#4AC777`), Pink `#FF5CA5`, Lime.
+  - `Accent` palette struct (`base` / `hover` / `soft` / `edge` / `fg` /
+    `chart_area`); `from_base` derives the washes with the same alphas the
+    old lime tokens used (`soft` 0x2e, `edge` 0x5c, `chart_area` 0x26) and
+    lightens hover 15% toward white. `fg` is black for every hue — the
+    darkest, violet, still measures ≈6:1 against black.
+  - `resolve(name)` (trimmed, case-insensitive; empty/unknown → lime) and
+    `set_accent(ctx, accent)` (updates `visuals.hyperlink_color`).
+  - `tag()` now takes the accent color as a parameter (dead-code helper; it
+    referenced the removed constant). `apply()` sets the default lime link
+    color; callers override with `set_accent` after `apply`.
+- `src/settings.rs`: new `accent: String` field (`#[serde(default)]` — older
+  settings files load empty → lime).
+- `src/app.rs`:
+  - `App.accent: theme::Accent`, resolved from `settings.accent` in
+    `App::new` (before `settings` is moved). `App::logic` calls
+    `theme::set_accent` right after the once-only `theme::apply`, so the
+    saved hue wins over the creator's default link color.
+  - Runtime palette wired into every former constant use: brand dot, START
+    fill/fg, selected-nav marker, RUNNING status dot, `theme_checkbox`
+    (fill + check mark) and `sparkline` (curve, dot, area fill) — the three
+    free functions gained an `accent` parameter.
+  - Settings tab: new framed **Color / Accent** section (between System tray
+    and Presets) with the hint line and a row of `accent_swatch` circles
+    (16px fill, detached 1.5px ring on the selected hue, name tooltip). A
+    click updates `settings.accent`, re-derives the palette, applies it to
+    the visuals and marks settings dirty (existing debounce save path).
+- `Cargo.toml` 0.8.1 → 0.9.0; `CHANGELOG.md` entry added.
+
+### Verification (no-build rule)
+
+- egui 0.38.1 checked on docs.rs: `Painter::circle_stroke(center, radius,
+  stroke)` takes **no** `StrokeKind` argument (`rect_stroke` does);
+  `Ui::allocate_painter` returns `(Response, Painter)`;
+  `Response::on_hover_text` takes `impl Into<WidgetText>`;
+  `Color32::{BLACK, from_rgba_unmultiplied, r/g/b}` all exist.
+- Static grep: no `color::ACCENT*` / `CHART_AREA` references remain; all
+  three `theme_checkbox` and the `dash_card` / `sparkline` call sites pass
+  the accent; `render_arg` (`&mut self`) and `render_dashboard` (`&self`)
+  both have `self.accent` in scope at their call sites.
+- Visual result (ring placement, swatch spacing) unverified here — the
+  user's build will confirm.
 
 ## 0.8.1 — Run-tab argument grid spacing (2026-12-27)
 

@@ -1,10 +1,12 @@
 //! The Impulse "hud" design language translated to egui (UI_IMPULSE.md).
 //!
-//! Dark tactical HUD: near-black green-tinted surfaces, one lime accent,
-//! uppercase tracked Chakra Petch display type, monospace values, hairline
-//! borders, zero corner radius, no glow/blur/animation. [`apply`] installs the
-//! fonts, the §1.2 text-role scale, surfaces and 4px-grid spacing; call it once
-//! at startup (the app does so on its first frame).
+//! Dark tactical HUD: near-black green-tinted surfaces, one accent (lime by
+//! default, user-selectable in Settings — see [`Accent`]), uppercase tracked
+//! Chakra Petch display type, monospace values, hairline borders, zero corner
+//! radius, no glow/blur/animation. [`apply`] installs the fonts, the §1.2
+//! text-role scale, surfaces and 4px-grid spacing; call it once at startup
+//! (the app does so on its first frame), then [`set_accent`] for the saved
+//! accent hue.
 //!
 //! The color palette and role scale are the complete §1.1/§1.2 design system;
 //! a few tokens and roles are reserved for upcoming controls (badges, callouts,
@@ -49,16 +51,8 @@ pub mod color {
 
     /// Semantic tones (§1.1): base fill / hover fill / soft tinted fill /
     /// tinted edge. `ink` (tone-colored text on dark) equals `base` for every
-    /// tone, so it is not repeated here.
-    pub const ACCENT: Color32 = Color32::from_rgb(0xc6, 0xff, 0x3d);
-    pub const ACCENT_HOVER: Color32 = Color32::from_rgb(0xcd, 0xff, 0x65);
-    pub const ACCENT_SOFT: Color32 = Color32::from_rgba_unmultiplied_const(0xc6, 0xff, 0x3d, 0x2e);
-    pub const ACCENT_EDGE: Color32 = Color32::from_rgba_unmultiplied_const(0xc6, 0xff, 0x3d, 0x5c);
-    /// Lime fills always carry black text.
-    pub const ACCENT_FG: Color32 = Color32::from_rgb(0x00, 0x00, 0x00);
-    /// Sparkline area fill under the accent curve (~15% tint of `ACCENT`).
-    pub const CHART_AREA: Color32 = Color32::from_rgba_unmultiplied_const(0xc6, 0xff, 0x3d, 0x26);
-
+    /// tone, so it is not repeated here. The accent tone is *not* here — it
+    /// is user-selectable at runtime (see [`Accent`] below).
     pub const SUCCESS: Color32 = Color32::from_rgb(0x4a, 0xc7, 0x77);
     pub const SUCCESS_HOVER: Color32 = Color32::from_rgb(0x59, 0xd4, 0x83);
     pub const SUCCESS_SOFT: Color32 = Color32::from_rgba_unmultiplied_const(0x4a, 0xc7, 0x77, 0x25);
@@ -90,6 +84,92 @@ pub mod color {
         Color32::from_rgb(0xd3, 0x98, 0x38),
         Color32::from_rgb(0x9a, 0xb0, 0x4b),
     ];
+}
+
+// ---------------------------------------------------------------------------
+// §1.1 accent: a runtime-selectable hue (Settings → Color / Accent)
+// ---------------------------------------------------------------------------
+
+/// The default accent base (lime) — used when the saved settings name is
+/// empty or unknown.
+pub const DEFAULT_BASE: Color32 = Color32::from_rgb(0xc6, 0xff, 0x3d);
+
+/// Selectable accent hues as `(saved name, base fill)`. The order is the
+/// swatch display order in Settings; the last entry (lime) is the default,
+/// and [`DEFAULT_BASE`] is the fallback for unknown saved names.
+pub const ACCENT_OPTIONS: [(&str, Color32); 6] = [
+    ("Violet", Color32::from_rgb(0x8a, 0x7b, 0xff)),
+    ("Cyan", Color32::from_rgb(0x3d, 0xd6, 0xff)),
+    ("Orange", Color32::from_rgb(0xff, 0x9a, 0x3d)),
+    ("Green", Color32::from_rgb(0x3d, 0xff, 0x8a)),
+    ("Pink", Color32::from_rgb(0xff, 0x5c, 0xa5)),
+    ("Lime", DEFAULT_BASE),
+];
+
+/// The resolved accent palette, derived from the chosen base hue via
+/// [`from_base`] (or [`resolve`] from the saved name) and re-derived whenever
+/// the user picks a swatch in Settings.
+///
+/// Every offered hue is bright enough for black text/foreground on it — the
+/// darkest, violet `#8A7BFF`, still measures ≈6:1 against black — so `fg` is
+/// black for all of them.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Accent {
+    /// Base fill: brand dot, START button, selected nav marker, sparkline
+    /// curve + dot, checkbox fill, and (via [`set_accent`]) the link color.
+    pub base: Color32,
+    /// Base lightened 15% toward white (hover states).
+    pub hover: Color32,
+    /// ~18% alpha tint of base (soft washes).
+    pub soft: Color32,
+    /// ~36% alpha tint of base (accent edges).
+    pub edge: Color32,
+    /// Foreground drawn on [`Accent::base`] fills: always black.
+    pub fg: Color32,
+    /// ~15% alpha tint of base (sparkline area fill).
+    pub chart_area: Color32,
+}
+
+/// Alpha-tint `base` without shifting its hue.
+fn tint(base: Color32, alpha: u8) -> Color32 {
+    Color32::from_rgba_unmultiplied(base.r(), base.g(), base.b(), alpha)
+}
+
+/// Lighten `base` toward white by `t` (0..1), per channel.
+fn lighten(base: Color32, t: f32) -> Color32 {
+    let up = |c: u8| (c as f32 + (255.0 - c as f32) * t).round() as u8;
+    Color32::from_rgb(up(base.r()), up(base.g()), up(base.b()))
+}
+
+/// Derive the full palette from a single hue.
+pub fn from_base(base: Color32) -> Accent {
+    Accent {
+        base,
+        hover: lighten(base, 0.15),
+        soft: tint(base, 0x2e),
+        edge: tint(base, 0x5c),
+        fg: Color32::BLACK,
+        chart_area: tint(base, 0x26),
+    }
+}
+
+/// Resolve a saved accent name (trimmed, case-insensitive) to the palette.
+/// Empty or unknown names fall back to the default lime.
+pub fn resolve(name: &str) -> Accent {
+    let base = ACCENT_OPTIONS
+        .iter()
+        .find(|(n, _)| n.eq_ignore_ascii_case(name.trim()))
+        .map_or(DEFAULT_BASE, |(_, base)| *base);
+    from_base(base)
+}
+
+/// Apply the accent to the visuals [`apply`] can only set from a static
+/// default: egui's built-in link color. Call after [`apply`] with the resolved
+/// accent — once at startup, and again whenever a swatch is picked.
+pub fn set_accent(ctx: &egui::Context, accent: &Accent) {
+    ctx.all_styles_mut(|style| {
+        style.visuals.hyperlink_color = accent.base;
+    });
 }
 
 // ---------------------------------------------------------------------------
@@ -148,11 +228,12 @@ pub fn meta(text: impl Into<String>) -> RichText {
         .color(color::TEXT_3)
 }
 
-/// tag — 10.5 / 700 mono, uppercase, accent (badges).
-pub fn tag(text: impl Into<String>) -> RichText {
+/// tag — 10.5 / 700 mono, uppercase, accent (badges). `accent` is the base
+/// hue of the resolved accent palette (see [`Accent`]).
+pub fn tag(text: impl Into<String>, accent: Color32) -> RichText {
     RichText::new(text.into().to_uppercase())
         .text_style(TextStyle::Name(role::TAG.into()))
-        .color(color::ACCENT)
+        .color(accent)
 }
 
 /// field — 12.5 / 400 mono (input text).
@@ -355,7 +436,9 @@ pub fn apply(ctx: &egui::Context) {
         // Recessed: text-edit / scrollbar / terminal backgrounds.
         v.extreme_bg_color = color::SUNKEN;
         v.selection.bg_fill = color::SELECTED;
-        v.hyperlink_color = color::ACCENT;
+        // Default hue; `set_accent` overrides this with the saved accent
+        // right after `apply` (startup) and on every swatch pick.
+        v.hyperlink_color = DEFAULT_BASE;
         v.warn_fg_color = color::WARNING;
         v.error_fg_color = color::DANGER;
         v.window_corner_radius = CornerRadius::ZERO;

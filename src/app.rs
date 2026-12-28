@@ -87,6 +87,9 @@ pub struct App {
     engine_version: Option<String>,
     /// The Impulse theme is installed once, on the first frame (§4 phase 1).
     theme_applied: bool,
+    /// Resolved accent palette (Settings → Color / Accent): derived from
+    /// `settings.accent` at startup and re-derived when a swatch is clicked.
+    accent: theme::Accent,
     /// Set when settings changed but are not on disk yet; `logic` writes them
     /// after `SETTINGS_SAVE_DELAY` of idle (lifecycle events write immediately).
     settings_dirty: bool,
@@ -109,6 +112,8 @@ impl App {
         values.entry(COMMAND.to_string()).or_default();
         let (tray_tx, tray_rx) = crossbeam_channel::unbounded();
         tray::register_handlers(tray_tx, ctx);
+        // Resolve before `settings` is moved into the struct.
+        let accent = theme::resolve(&settings.accent);
         Self {
             settings,
             values,
@@ -123,6 +128,7 @@ impl App {
             status: "idle".to_string(),
             engine_version: None,
             theme_applied: false,
+            accent,
             settings_dirty: false,
             last_edit: Instant::now(),
             tray: None,
@@ -433,6 +439,9 @@ impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         if !self.theme_applied {
             theme::apply(ctx);
+            // `apply` sets the default (lime) link color; the saved accent
+            // must win, so it is applied right after (and on every swatch pick).
+            theme::set_accent(ctx, &self.accent);
             self.theme_applied = true;
         }
         self.capture_window_geometry(ctx, frame);
@@ -517,7 +526,7 @@ impl App {
     fn render_top_bar(&mut self, ui: &mut egui::Ui) {
         ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
             // brand mark + wordmark + version
-            square_dot(ui, 10.0, color::ACCENT);
+            square_dot(ui, 10.0, self.accent.base);
             ui.label(theme::heading("RuststrataUI"));
             ui.label(
                 theme::meta(format!("v{}", env!("CARGO_PKG_VERSION")))
@@ -547,9 +556,9 @@ impl App {
                     .add_enabled(
                         !running,
                         egui::Button::new(
-                            egui::RichText::new("▶ START").color(color::ACCENT_FG),
+                            egui::RichText::new("▶ START").color(self.accent.fg),
                         )
-                        .fill(color::ACCENT)
+                        .fill(self.accent.base)
                         .stroke(egui::Stroke::NONE)
                         .corner_radius(egui::CornerRadius::ZERO)
                         .min_size(egui::vec2(110.0, 34.0)),
@@ -600,7 +609,7 @@ impl App {
             painter.rect_filled(
                 egui::Rect::from_min_size(rect.left_top(), egui::vec2(3.0, rect.height())),
                 egui::CornerRadius::ZERO,
-                color::ACCENT,
+                self.accent.base,
             );
         }
         painter.text(
@@ -641,7 +650,7 @@ impl App {
             if stopping {
                 (color::WARNING, "STOPPING")
             } else {
-                (color::ACCENT, "RUNNING")
+                (self.accent.base, "RUNNING")
             }
         } else if errored {
             (color::DANGER, "ERROR")
@@ -757,7 +766,7 @@ impl App {
         match &spec.kind {
             Kind::Flag => {
                 let mut on = matches!(next, ArgValue::On);
-                if theme_checkbox(ui, &mut on, "") {
+                if theme_checkbox(ui, &mut on, "", self.accent) {
                     next = if on { ArgValue::On } else { ArgValue::Off };
                 }
             }
@@ -875,7 +884,7 @@ impl App {
             egui::vec2(ui.available_width(), LOG_TOOLBAR_H),
             egui::Layout::left_to_right(egui::Align::Center),
             |ui| {
-                theme_checkbox(ui, &mut self.autoscroll, "autoscroll");
+                theme_checkbox(ui, &mut self.autoscroll, "autoscroll", self.accent);
                 ui.add_space(8.0); // wider gap before Clear (user request)
                 if ui.button("Clear").clicked() {
                     self.logs.clear();
@@ -1128,7 +1137,7 @@ impl App {
                             egui::pos2(x, row_rect.top()),
                             egui::vec2(cell_w, CARD_H),
                         );
-                        dash_card(ui, rect, card);
+                        dash_card(ui, rect, card, self.accent);
                     }
                 }
 
@@ -1218,7 +1227,12 @@ impl App {
                     let mut close_to_tray = self.settings.close_to_tray;
                     let changed = ui
                         .horizontal(|ui| {
-                            theme_checkbox(ui, &mut close_to_tray, "Close to system tray")
+                            theme_checkbox(
+                                ui,
+                                &mut close_to_tray,
+                                "Close to system tray",
+                                self.accent,
+                            )
                         })
                         .inner;
                     if changed {
@@ -1236,6 +1250,29 @@ impl App {
                              to exit.",
                         ),
                     );
+                });
+
+                ui.add_space(12.0);
+
+                // Appearance section (framed): accent hue picker
+                framed_section(ui, "Color / Accent", |ui| {
+                    ui.label(theme::hint("Highlights selections and active controls."));
+                    ui.add_space(6.0);
+                    let current = self.accent.base;
+                    let mut picked: Option<(&'static str, egui::Color32)> = None;
+                    ui.horizontal(|ui| {
+                        for (name, base) in theme::ACCENT_OPTIONS {
+                            if accent_swatch(ui, name, base, current) {
+                                picked = Some((name, base));
+                            }
+                        }
+                    });
+                    if let Some((name, base)) = picked {
+                        self.settings.accent = name.to_string();
+                        self.accent = theme::from_base(base);
+                        theme::set_accent(ui.ctx(), &self.accent);
+                        self.mark_settings_dirty(ui.ctx());
+                    }
                 });
 
                 ui.add_space(12.0);
@@ -1284,6 +1321,30 @@ fn square_dot(ui: &mut egui::Ui, size: f32, fill: egui::Color32) {
     let (rect, _) = ui.allocate_exact_size(egui::vec2(size, size), egui::Sense::hover());
     ui.painter()
         .rect_filled(rect, egui::CornerRadius::ZERO, fill);
+}
+
+/// One accent swatch (Settings → Color / Accent): a filled circle of a
+/// candidate hue, with a detached ring around the currently selected one.
+/// (The picker deliberately uses circles here — the zero-radius rule applies
+/// to frames and controls, not to color swatches.) Returns `true` when the
+/// swatch was clicked; the name shows as a hover tooltip.
+fn accent_swatch(
+    ui: &mut egui::Ui,
+    name: &str,
+    base: egui::Color32,
+    selected: egui::Color32,
+) -> bool {
+    let size = 16.0;
+    // Cell = circle + 4px margin each side, so the ring (r + 2, 1.5px wide)
+    // never leaves the allocated area.
+    let (response, painter) =
+        ui.allocate_painter(egui::vec2(size + 8.0, size + 8.0), egui::Sense::click());
+    let center = response.rect.center();
+    if selected == base {
+        painter.circle_stroke(center, size / 2.0 + 2.0, egui::Stroke::new(1.5, base));
+    }
+    painter.circle_filled(center, size / 2.0, base);
+    response.on_hover_text(name).clicked()
 }
 
 /// Recessed (sunken) hairline frame for terminals, code and the command
@@ -1353,7 +1414,12 @@ struct DashCard {
 ///
 /// The content lives in a child `Ui` bounded by `rect`, so a long label wraps
 /// (or truncates) inside the card instead of collapsing the grid column.
-fn dash_card(ui: &mut egui::Ui, rect: egui::Rect, card: &DashCard) {
+fn dash_card(
+    ui: &mut egui::Ui,
+    rect: egui::Rect,
+    card: &DashCard,
+    accent: theme::Accent,
+) {
     ui.painter().rect(
         rect,
         egui::CornerRadius::ZERO,
@@ -1424,7 +1490,7 @@ fn dash_card(ui: &mut egui::Ui, rect: egui::Rect, card: &DashCard) {
         let chart_h = (inner.bottom() - child.cursor().min.y).max(28.0);
         let (chart_rect, _) =
             child.allocate_exact_size(egui::vec2(inner.width(), chart_h), egui::Sense::hover());
-        sparkline(child.painter(), chart_rect, &card.series, card.scale);
+        sparkline(child.painter(), chart_rect, &card.series, card.scale, accent);
     }
 }
 
@@ -1436,6 +1502,7 @@ fn sparkline(
     rect: egui::Rect,
     values: &[f32],
     scale: Option<f32>,
+    accent: theme::Accent,
 ) {
     painter.hline(
         rect.x_range(),
@@ -1486,7 +1553,7 @@ fn sparkline(
                 egui::vec2(col_w.min(rect.right() - x), (rect.bottom() - y).max(0.0)),
             ),
             egui::CornerRadius::ZERO,
-            color::CHART_AREA,
+            accent.chart_area,
         );
         x += col_w;
     }
@@ -1494,9 +1561,9 @@ fn sparkline(
     // `Painter::line` takes the points **by value**, so read the last point
     // before the move; the dot is painted after the line so it sits on top.
     let last = pts.last().copied();
-    painter.line(pts, egui::Stroke::new(1.5, color::ACCENT));
+    painter.line(pts, egui::Stroke::new(1.5, accent.base));
     if let Some(last) = last {
-        painter.circle_filled(last, 2.0, color::ACCENT);
+        painter.circle_filled(last, 2.0, accent.base);
     }
 }
 
@@ -1531,15 +1598,20 @@ fn tok_s0(v: Option<f32>) -> String {
 
 /// Impulse checkbox (§1.2 controls): a 16px zero-radius hairline square,
 /// **filled with the accent when on and empty when off**, with the check mark
-/// in black on the lime fill. The label (when present) is part of the hit area.
-/// Returns `true` when the state changed this frame.
+/// in black on the accent fill. The label (when present) is part of the hit
+/// area. Returns `true` when the state changed this frame.
 ///
 /// The square and label are added **directly to the caller's ui** — no nested
 /// child row — so the caller's layout governs their placement: inside a
 /// horizontal toolbar row the square shares the row's centreline with the
 /// other controls. (A nested `ui.horizontal` used to pin the block to the top
 /// of the row instead of the row centre.)
-fn theme_checkbox(ui: &mut egui::Ui, on: &mut bool, text: &str) -> bool {
+fn theme_checkbox(
+    ui: &mut egui::Ui,
+    on: &mut bool,
+    text: &str,
+    accent: theme::Accent,
+) -> bool {
     let side = 16.0;
     let mut state = *on;
     let mut changed = false;
@@ -1548,7 +1620,7 @@ fn theme_checkbox(ui: &mut egui::Ui, on: &mut bool, text: &str) -> bool {
     let hovered = response.hovered();
     let painter = ui.painter();
     if state {
-        painter.rect_filled(rect, egui::CornerRadius::ZERO, color::ACCENT);
+        painter.rect_filled(rect, egui::CornerRadius::ZERO, accent.base);
     } else if hovered {
         painter.rect_filled(rect, egui::CornerRadius::ZERO, color::HOVER);
     }
@@ -1562,7 +1634,8 @@ fn theme_checkbox(ui: &mut egui::Ui, on: &mut bool, text: &str) -> bool {
         egui::StrokeKind::Inside,
     );
     if state {
-        // Check mark in black on lime — the theme never signals state by color alone.
+        // Check mark in black on the accent fill — the theme never signals
+        // state by color alone.
         let inset = 3.5;
         let mid = rect.center().y;
         painter.line(
@@ -1571,7 +1644,7 @@ fn theme_checkbox(ui: &mut egui::Ui, on: &mut bool, text: &str) -> bool {
                 egui::pos2(rect.left() + inset + 3.0, mid + 3.5),
                 egui::pos2(rect.right() - inset, mid - 3.5),
             ],
-            egui::Stroke::new(2.0, color::ACCENT_FG),
+            egui::Stroke::new(2.0, accent.fg),
         );
     }
     if response.clicked() {
