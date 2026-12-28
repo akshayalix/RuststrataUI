@@ -301,8 +301,9 @@ selected-row marker). The user also placed three tab screenshots in
 The tag awaits explicit approval per the release convention.
 
 Docs follow-up (same day): the README's **Building** section now spells out
-that the downloaded rustingstrata executable must be **renamed to `rust.exe`**
-(the GUI's default engine lookup, with an empty Settings path, expects that
+that the downloaded rustingstrata executable — released as
+`rustingstrata-windows-x86_64.exe` — must be **renamed to `rust.exe`** (the
+GUI's default engine lookup, with an empty Settings path, expects that
 filename next to the GUI exe); keeping another filename works via
 **Settings → Engine (rust.exe) → Path**.
 
