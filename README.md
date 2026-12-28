@@ -41,13 +41,12 @@ In your build sandbox, from this directory:
 cargo build --release
 ```
 
-**Rename the engine to `rust.exe`:** the release ships the engine as
-`rustingstrata-windows-x86_64.exe`. When the Settings path is empty, the GUI
-looks for it as `rust.exe` next to `ruststrata-ui.exe`, so rename the
-downloaded binary (e.g. `ren rustingstrata-windows-x86_64.exe rust.exe`)
-before placing it beside `target/release/ruststrata-ui.exe`. To keep the
-original filename instead, point **Settings → Engine (rust.exe) → Path** at
-the file. Nothing is pre-built or pre-installed in this repository.
+**Engine discovery:** with an empty Settings path, the GUI looks next to
+`ruststrata-ui.exe` for `rust.exe` first, then falls back to the released
+engine filename `rustingstrata-windows-x86_64.exe` — so a freshly downloaded
+engine works without renaming (renaming it to `rust.exe` is optional). To use
+any other filename or location, point **Settings → Engine (rust.exe) → Path**
+at the file. Nothing is pre-built or pre-installed in this repository.
 
 ## Layout
 

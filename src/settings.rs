@@ -32,7 +32,8 @@ pub struct WindowPosition {
 
 #[derive(Serialize, Deserialize, Clone, Default)]
 pub struct Settings {
-    /// Path to rust.exe. Empty means "next to the GUI executable".
+    /// Path to the engine. Empty means "next to the GUI executable":
+    /// `rust.exe` first, then `rustingstrata-windows-x86_64.exe`.
     pub engine_path: String,
     /// Per-subcommand argument values, keyed by long flag name.
     /// (The GUI only drives `serve` now; a stale `chat` map or `last_command`
@@ -94,7 +95,14 @@ impl Settings {
     }
 }
 
-/// Resolve the engine executable path: explicit setting, else next to the GUI exe.
+/// The shipped engine filename, before any rename to `rust.exe`.
+const ENGINE_RELEASE_NAME: &str = "rustingstrata-windows-x86_64.exe";
+
+/// Resolve the engine executable path: explicit setting, else next to the GUI
+/// exe. With an empty setting, `rust.exe` is tried first; if that is not
+/// there, fall back to the released name
+/// `rustingstrata-windows-x86_64.exe` so a freshly downloaded engine works
+/// without renaming.
 pub fn resolve_engine_path(setting: &str) -> PathBuf {
     let trimmed = setting.trim();
     if !trimmed.is_empty() {
@@ -102,5 +110,8 @@ pub fn resolve_engine_path(setting: &str) -> PathBuf {
     }
     let mut p = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("rust.exe"));
     p.set_file_name("rust.exe");
+    if !p.is_file() {
+        p.set_file_name(ENGINE_RELEASE_NAME);
+    }
     p
 }

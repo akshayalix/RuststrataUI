@@ -1,16 +1,18 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-28 — **0.9.0**
-> (selectable accent color) is **built and user-confirmed** ("build successful
-> and everything is working"); the tag awaits explicit approval. The README
-> now embeds the 0.9.0 Run-tab screenshot from `assets/screenshots/`. Follows
-> 0.8.1 (Run-tab grid spacing) and 0.8.0 (CLI argument spec synced to
-> rustingstrata 1.9.1); neither 0.9.x nor 0.8.x is tagged yet. 0.7.0 (window
-> position), 0.6.0 (close-to-tray) and 0.5.8 (MIT `LICENSE`) are also still
-> untagged. Follows 0.5.7 (tagged `v0.5.7`). Remaining (optional): deeper
-> runtime checks against a real GGUF, then live-engine verification;
-> re-verify the "MB of VRAM free" log format (serve emits none in the field).
+> commit** (see `AGENTS.md`). Last updated: 2026-12-28 — **0.9.1**
+> (engine auto-discovery fallback: `rust.exe`, then the released
+> `rustingstrata-windows-x86_64.exe`) awaits the user's build; **0.9.0**
+> (selectable accent color) is built and user-confirmed and its tag awaits
+> explicit approval. The README embeds the 0.9.0 Run-tab screenshot and now
+> documents the engine-name fallback. Follows 0.8.1 (Run-tab grid spacing) and
+> 0.8.0 (CLI argument spec synced to rustingstrata 1.9.1); neither 0.9.x nor
+> 0.8.x is tagged yet. 0.7.0 (window position), 0.6.0 (close-to-tray) and
+> 0.5.8 (MIT `LICENSE`) are also still untagged. Follows 0.5.7 (tagged
+> `v0.5.7`). Remaining (optional): deeper runtime checks against a real GGUF,
+> then live-engine verification; re-verify the "MB of VRAM free" log format
+> (serve emits none in the field).
 
 ## Current state
 
@@ -119,7 +121,16 @@ the repo held no LICENSE file; the standard MIT text (Copyright (c) 2026
 akshayalix) is now at the root and the README points at it. No code changes.
 See **0.5.8 — MIT license file** below.
 
-**0.9.0 (this pass) — selectable accent color**, written 2026-12-28 from the
+**0.9.1 (this pass) — engine auto-discovery fallback**, written 2026-12-28 at
+the user's suggestion ("should we add in our app to look for either
+'rust.exe' or the original name?"): with an empty Settings engine path,
+`resolve_engine_path` now tries `rust.exe` next to the GUI exe first and falls
+back to the released engine filename `rustingstrata-windows-x86_64.exe` — a
+freshly downloaded engine works without renaming. Explicit Settings paths still
+win; the Settings path hint and the README **Building** section were updated
+to match (the rename is now described as optional). Version 0.9.0 → 0.9.1.
+
+**0.9.0 — selectable accent color**, written 2026-12-28 from the
 user's reference screenshot: a Settings **Color / Accent** section with six
 circular swatches (violet, cyan, orange, green, pink, lime-default) and a
 selection ring; the formerly hard-coded lime accent is now a runtime palette
@@ -192,14 +203,18 @@ spec synced to rustingstrata 1.9.1** below.
 | `71340f7` | fix: add breathing room to Run tab argument grid (0.8.1) |
 | `10821ac` | feat: selectable accent color — Settings swatch picker (0.9.0) |
 | `bf94310` | docs: README screenshot + record the clean 0.9.0 build |
-| *(this commit)* | docs: README note — rename the engine to `rust.exe` |
+| `36aa88b` | docs: README note — rename the engine to `rust.exe` |
+| `9c4b607` | docs: name the shipped engine binary in the rename note |
+| *(this commit)* | feat: engine auto-discovery fallback — `rust.exe`, then `rustingstrata-windows-x86_64.exe` (0.9.1) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.9.0** (selectable accent color) — committed 2026-12-28
-(`10821ac`), **built and user-confirmed 2026-12-28** ("build successful and
-everything is working"), untagged pending explicit tag approval. `0.8.1`
+**Version:** **0.9.1** (engine auto-discovery fallback) — committed
+2026-12-28, awaiting the user's build + confirmation. `0.9.0` (selectable
+accent color) committed 2026-12-28 (`10821ac`), **built and user-confirmed
+2026-12-28** ("build successful and everything is working"), untagged pending
+explicit tag approval. `0.8.1`
 (Run-tab argument grid spacing) committed 2026-12-27 (`71340f7`), untagged,
 awaiting the user's build + confirmation. `0.8.0`
 (CLI argument spec synced to rustingstrata 1.9.1) committed 2026-12-27

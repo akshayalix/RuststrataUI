@@ -1189,7 +1189,7 @@ impl App {
                         if ui
                             .add(
                                 egui::TextEdit::singleline(&mut self.settings.engine_path)
-                                    .hint_text("empty = rust.exe next to this app"),
+                                    .hint_text("empty = rust.exe (or the released name) next to this app"),
                             )
                             .changed()
                         {

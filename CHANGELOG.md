@@ -3,6 +3,20 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.9.1] - 2026-12-28
+
+### Added
+- **Engine auto-discovery fallback.** With an empty Settings engine path, the
+  GUI now looks for `rust.exe` next to the GUI executable first and, if that
+  is absent, falls back to the released engine filename
+  `rustingstrata-windows-x86_64.exe` — so a freshly downloaded engine works
+  without renaming it to `rust.exe`. An explicit Settings path still wins.
+
+### Changed
+- Settings → Engine path hint updated to mention the released-name fallback.
+- README **Building** section: the rename to `rust.exe` is now described as
+  optional.
+
 ## [0.9.0] - 2026-12-28
 
 ### Added
