@@ -131,8 +131,9 @@ old and new sample state eased over time. The icon request was withdrawn
 ("skip the app icon leave it as it is") — no icon change was made. Dashboard
 charts now ease from the previous displayed curve to the new curve over ~400
 ms via a `SeriesMotion` state per chart, in addition to the monotone cubic
-spline curve look. Version 0.9.1 → 0.10.0. See **0.10.0 — smooth dashboard
-graph updates** below.
+spline curve look. Version 0.9.1 → 0.10.0. README feature list refreshed to
+call the Terminal tab the **Log tab** and drop the removed chat stdin box. See
+**0.10.0 — smooth dashboard graph updates** below.
 
 **0.9.1 — engine auto-discovery fallback**, written 2026-12-28 at
 the user's suggestion ("should we add in our app to look for either
@@ -220,7 +221,8 @@ spec synced to rustingstrata 1.9.1** below.
 | `9c4b607` | docs: name the shipped engine binary in the rename note |
 | `8bf8b11` | feat: engine auto-discovery fallback — `rust.exe`, then `rustingstrata-windows-x86_64.exe` (0.9.1) |
 | `c1569db` | feat: smooth dashboard graph curves — monotone cubic sparklines (0.10.0) |
-| *(this commit)* | feat: animate dashboard graph updates — eased transitions between samples (0.10.0) |
+| `f068560` | feat: animate dashboard graph updates — eased transitions between samples (0.10.0) |
+| *(this commit)* | docs: README — Terminal tab renamed to Log tab (0.10.0) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
@@ -301,6 +303,10 @@ state, not (only) a curved line shape. The app-icon request was withdrawn:
     activity cards against observed max, same as before.
 - `Cargo.toml` 0.9.1 → 0.10.0; `CHANGELOG.md` `[0.10.0]` entry updated to
   cover both the eased update and the curved stroke.
+- `README.md`: the feature list now calls the **Terminal tab** the **Log tab**
+  (matching the 0.5.1 rename) and drops the removed interactive `chat` stdin
+  box note, describing the actual toolbar (autoscroll toggle, line count,
+  Clear button).
 
 ### Verification (no-build rule)
 

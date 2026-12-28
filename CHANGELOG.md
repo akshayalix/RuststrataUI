@@ -17,6 +17,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follo
   drawn with a monotone cubic Hermite spline (Fritsch–Carlson) instead of
   straight line segments, without overshoot around peaks or flat shelves.
 
+### Changed
+- README feature list renamed the **Terminal tab** to the **Log tab** and
+  removed the stale stdin-box note (the tab has an autoscroll toggle, line
+  count and Clear button).
+
 ## [0.9.1] - 2026-12-28
 
 ### Added

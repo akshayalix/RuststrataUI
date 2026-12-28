@@ -18,8 +18,8 @@ built with [egui/eframe](https://github.com/emilk/egui).
     native **Browse** buttons (GGUF filter)
   - options grouped in collapsible sections; live **command preview** of the
     exact argv that will be launched
-- **Terminal tab** — in-app log of the engine's stdout/stderr (ANSI stripped,
-  color-coded, autoscroll), plus a stdin box for interactive `chat` sessions
+- **Log tab** — in-app log of the engine's stdout/stderr (ANSI stripped,
+  color-coded, autoscroll toggle, line count and Clear button)
 - **Dashboard tab** — tokens/s cards with a sparkline, CPU %, system RAM,
   GPU VRAM (via `sysinfo`), context length, engine-reported VRAM/RAM hints
   scraped from its logs, and raw `/metrics` + `/v1/vram` responses when running
