@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.10.0] - 2026-12-28
+
+### Added
+- **Smooth dashboard graphs.** Every dashboard sparkline (Speed, GPU, VRAM,
+  CPU, System RAM) is now drawn with a monotone cubic Hermite spline
+  (Fritsch–Carlson) instead of straight line segments. Both the accent stroke
+  and the translucent area fill follow the interpolated curve, while the
+  monotone tangents prevent overshoot around peaks, flat shelves and turns.
+
 ## [0.9.1] - 2026-12-28
 
 ### Added

@@ -1,9 +1,10 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-28 — **0.9.1**
+> commit** (see `AGENTS.md`). Last updated: 2026-12-28 — **0.10.0**
+> (smooth dashboard graph interpolation) awaits the user's build; **0.9.1**
 > (engine auto-discovery fallback: `rust.exe`, then the released
-> `rustingstrata-windows-x86_64.exe`) awaits the user's build; **0.9.0**
+> `rustingstrata-windows-x86_64.exe`) is untagged, awaiting build; **0.9.0**
 > (selectable accent color) is built and user-confirmed and its tag awaits
 > explicit approval. The README embeds the 0.9.0 Run-tab screenshot and now
 > documents the engine-name fallback. Follows 0.8.1 (Run-tab grid spacing) and
@@ -121,7 +122,16 @@ the repo held no LICENSE file; the standard MIT text (Copyright (c) 2026
 akshayalix) is now at the root and the README points at it. No code changes.
 See **0.5.8 — MIT license file** below.
 
-**0.9.1 (this pass) — engine auto-discovery fallback**, written 2026-12-28 at
+**0.10.0 (this pass) — smooth dashboard graph interpolation**, written
+2026-12-28 at the user's request ("add smooth graph interpolations in the
+dashboard section"). The user also asked about a release app icon, then said
+to skip it — no icon change was made. The dashboard `sparkline` in
+`src/app.rs` now joins samples with a monotone cubic Hermite spline
+(Fritsch–Carlson tangents) for both the stroke and the area fill instead of
+straight segments. Version 0.9.1 → 0.10.0. See **0.10.0 — smooth dashboard
+graph interpolation** below.
+
+**0.9.1 — engine auto-discovery fallback**, written 2026-12-28 at
 the user's suggestion ("should we add in our app to look for either
 'rust.exe' or the original name?"): with an empty Settings engine path,
 `resolve_engine_path` now tries `rust.exe` next to the GUI exe first and falls
@@ -205,13 +215,16 @@ spec synced to rustingstrata 1.9.1** below.
 | `bf94310` | docs: README screenshot + record the clean 0.9.0 build |
 | `36aa88b` | docs: README note — rename the engine to `rust.exe` |
 | `9c4b607` | docs: name the shipped engine binary in the rename note |
-| *(this commit)* | feat: engine auto-discovery fallback — `rust.exe`, then `rustingstrata-windows-x86_64.exe` (0.9.1) |
+| `8bf8b11` | feat: engine auto-discovery fallback — `rust.exe`, then `rustingstrata-windows-x86_64.exe` (0.9.1) |
+| *(this commit)* | feat: smooth dashboard graph interpolation — monotone cubic sparklines (0.10.0) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.9.1** (engine auto-discovery fallback) — committed
-2026-12-28, awaiting the user's build + confirmation. `0.9.0` (selectable
+**Version:** **0.10.0** (smooth dashboard graph interpolation) — committed
+2026-12-28, awaiting the user's build + confirmation. `0.9.1`
+(engine auto-discovery fallback) committed 2026-12-28 (`8bf8b11`), untagged,
+awaiting the user's build + confirmation. `0.9.0` (selectable
 accent color) committed 2026-12-28 (`10821ac`), **built and user-confirmed
 2026-12-28** ("build successful and everything is working"), untagged pending
 explicit tag approval. `0.8.1`
@@ -247,6 +260,37 @@ screenshots). `/.tmp_img/` stays in `.gitignore` as a guard for future scratch.
 **Open:** the repo has **no committed `Cargo.lock`** (never tracked, not
 ignored); the user will add one from their build sandbox for reproducible
  dependency versions.
+
+## 0.10.0 — smooth dashboard graph interpolation (2026-12-28)
+
+User request: "add smooth graph interpolations in the dashboard section, also
+the release build has no app icon can we use the attached image as icon?"
+Then: "on a second thought skip the app icon leave it as it is." So only the
+graph smoothing was implemented; the app icon was left untouched.
+
+### What changed
+
+- `src/app.rs`:
+  - `sparkline` now normalises the samples to `fracs` and interpolates them
+    with a **monotone cubic Hermite spline** (Fritsch–Carlson), so every
+    dashboard chart (Speed, GPU, VRAM, CPU, System RAM) curves smoothly
+    between samples instead of using straight segments.
+  - New helper `monotone_tangents(values)` computes the segment tangents:
+    interior slopes are the harmonic mean of adjacent secants (0 at turns),
+    endpoints use the adjacent secant, then the Fritsch–Carlson clamp
+    (`alpha^2 + beta^2 <= 9`) keeps the spline monotone/overshoot-free — a
+    flat memory curve stays flat and a peak never bulges above its sample.
+  - The area fill (2px columns) evaluates the same Hermite curve per column;
+    the stroke is resampled every ~3px per segment (1–64 steps) so short
+    series still render as a smooth curve. The newest-sample dot stays on the
+    exact last data point.
+- `Cargo.toml` 0.9.1 → 0.10.0; `CHANGELOG.md` `[0.10.0]` entry added.
+
+### Verification (no-build rule)
+
+- Static review only: closure captures (`fracs`, `tangents`) and `y_at` /
+  `sample` calls type-check by inspection; no new egui APIs used.
+- Visual smoothness is unverified here — the user's build will confirm.
 
 ## 0.9.0 — selectable accent color (2026-12-28)
 

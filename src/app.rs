@@ -1497,6 +1497,11 @@ fn dash_card(
 /// A sparkline: baseline hairline, translucent accent area under the curve, the
 /// curve itself and a dot on the newest sample. Pure `Painter` work, so it
 /// costs nothing in the layout.
+///
+/// Samples are joined with a monotone cubic Hermite spline (Fritsch–Carlson),
+/// not straight segments: the curve is smooth between samples, while the
+/// monotone tangents prevent overshoot around peaks, flat shelves and turns.
+/// The stroke and the area fill both follow the same interpolated curve.
 fn sparkline(
     painter: &egui::Painter,
     rect: egui::Rect,
@@ -1526,27 +1531,35 @@ fn sparkline(
     let max = scale
         .filter(|s| *s > 0.0)
         .unwrap_or_else(|| values.iter().fold(0.0f32, |m, v| m.max(*v)).max(1.0));
-    let pts: Vec<egui::Pos2> = (0..n)
-        .map(|i| {
-            let x = rect.left() + (i as f32 / (n - 1) as f32) * rect.width();
-            let frac = (values[i] / max).clamp(0.0, 1.0);
-            let y = rect.bottom() - 2.0 - frac * (rect.height() - 6.0);
-            egui::pos2(x, y)
-        })
+    let fracs: Vec<f32> = values
+        .iter()
+        .map(|v| (v / max).clamp(0.0, 1.0))
         .collect();
+    let tangents = monotone_tangents(&fracs);
+    let x_at = |i: usize| rect.left() + (i as f32 / (n - 1) as f32) * rect.width();
+    let y_at = |frac: f32| rect.bottom() - 2.0 - frac.clamp(0.0, 1.0) * (rect.height() - 6.0);
+    // Hermite interpolation on sample segment `seg` at t in 0..=1.
+    let sample = |seg: usize, t: f32| -> f32 {
+        let (p0, p1) = (fracs[seg], fracs[seg + 1]);
+        let (m0, m1) = (tangents[seg], tangents[seg + 1]);
+        let t2 = t * t;
+        let t3 = t2 * t;
+        (2.0 * t3 - 3.0 * t2 + 1.0) * p0
+            + (t3 - 2.0 * t2 + t) * m0
+            + (-2.0 * t3 + 3.0 * t2) * p1
+            + (t3 - t2) * m1
+    };
 
-    // Area fill: one 2px column at a time — cheap, and no tessellation needed.
+    // Area fill: one 2px column at a time, following the same spline — cheap,
+    // and no tessellation needed.
     let col_w = 2.0f32;
-    let mut seg = 0usize;
+    let width = rect.width().max(1e-4);
     let mut x = rect.left();
     while x < rect.right() {
-        while seg + 2 < n && pts[seg + 1].x < x {
-            seg += 1;
-        }
-        let (a, b) = (pts[seg], pts[seg + 1]);
-        let span = (b.x - a.x).max(1e-4);
-        let t = ((x - a.x) / span).clamp(0.0, 1.0);
-        let y = a.y + (b.y - a.y) * t;
+        let u = ((x - rect.left()) / width) * (n - 1) as f32;
+        let seg = (u.floor() as usize).min(n - 2);
+        let t = (u - seg as f32).clamp(0.0, 1.0);
+        let y = y_at(sample(seg, t));
         painter.rect_filled(
             egui::Rect::from_min_size(
                 egui::pos2(x, y),
@@ -1558,6 +1571,20 @@ fn sparkline(
         x += col_w;
     }
 
+    // Stroke: resample each spline segment every ~3px of x so a short series
+    // (few samples, wide gaps) still draws as a genuinely smooth curve.
+    let seg_px = rect.width() / (n - 1) as f32;
+    let steps = ((seg_px / 3.0).ceil() as usize).clamp(1, 64);
+    let mut pts = Vec::with_capacity(n + steps);
+    pts.push(egui::pos2(x_at(0), y_at(fracs[0])));
+    for seg in 0..n - 1 {
+        for s in 1..=steps {
+            let t = s as f32 / steps as f32;
+            let x = x_at(seg) + (x_at(seg + 1) - x_at(seg)) * t;
+            pts.push(egui::pos2(x, y_at(sample(seg, t))));
+        }
+    }
+
     // `Painter::line` takes the points **by value**, so read the last point
     // before the move; the dot is painted after the line so it sits on top.
     let last = pts.last().copied();
@@ -1565,6 +1592,54 @@ fn sparkline(
     if let Some(last) = last {
         painter.circle_filled(last, 2.0, accent.base);
     }
+}
+
+/// Fritsch–Carlson monotone tangents (change per sample) for a uniformly
+/// spaced series, used by the dashboard sparkline's cubic Hermite spline.
+fn monotone_tangents(values: &[f32]) -> Vec<f32> {
+    let n = values.len();
+    if n == 0 {
+        return Vec::new();
+    }
+    if n == 1 {
+        return vec![0.0];
+    }
+    let mut delta = Vec::with_capacity(n - 1);
+    for i in 0..n - 1 {
+        delta.push(values[i + 1] - values[i]);
+    }
+    let mut m = vec![0.0f32; n];
+    m[0] = delta[0];
+    m[n - 1] = delta[n - 2];
+    for i in 1..n - 1 {
+        let (d0, d1) = (delta[i - 1], delta[i]);
+        // Harmonic mean keeps monotone runs monotone and flattens at turns,
+        // so a peak or flat shelf never gets an overshooting bulge.
+        m[i] = if d0 * d1 > 0.0 {
+            2.0 * d0 * d1 / (d0 + d1)
+        } else {
+            0.0
+        };
+    }
+    // Fritsch–Carlson clamp: keep each segment's tangents inside the
+    // monotonicity circle (alpha^2 + beta^2 <= 9).
+    for i in 0..n - 1 {
+        let d = delta[i];
+        if d.abs() < 1e-6 {
+            m[i] = 0.0;
+            m[i + 1] = 0.0;
+            continue;
+        }
+        let a = m[i] / d;
+        let b = m[i + 1] / d;
+        let len = a * a + b * b;
+        if len > 9.0 {
+            let tau = 3.0 / len.sqrt();
+            m[i] = tau * a * d;
+            m[i + 1] = tau * b * d;
+        }
+    }
+    m
 }
 
 /// Mean of a series; `None` when empty.
