@@ -6,11 +6,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follo
 ## [0.10.0] - 2026-12-28
 
 ### Added
-- **Smooth dashboard graphs.** Every dashboard sparkline (Speed, GPU, VRAM,
-  CPU, System RAM) is now drawn with a monotone cubic Hermite spline
-  (Fritsch–Carlson) instead of straight line segments. Both the accent stroke
-  and the translucent area fill follow the interpolated curve, while the
-  monotone tangents prevent overshoot around peaks, flat shelves and turns.
+- **Smooth dashboard graph updates.** Every dashboard sparkline (Speed, GPU,
+  VRAM, CPU, System RAM) now eases from its previous curve to the newly
+  sampled curve over ~400 ms (ease-out cubic) instead of snapping to the new
+  shape on each 1 Hz update. The transition works on normalised heights across
+  the chart width, so a growing or sliding history morphs smoothly and scale
+  changes (e.g. a new observed maximum) glide too. The ease is driven by an
+  immediate repaint request while it runs, so animations are fluid.
+- **Smooth graph curves.** The sparkline stroke and translucent area fill are
+  drawn with a monotone cubic Hermite spline (Fritsch–Carlson) instead of
+  straight line segments, without overshoot around peaks or flat shelves.
 
 ## [0.9.1] - 2026-12-28
 

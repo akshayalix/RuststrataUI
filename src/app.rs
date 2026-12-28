@@ -46,6 +46,10 @@ const CARD_H: f32 = 168.0;
 const CARD_GAP: f32 = 10.0;
 /// Rolling history length for the dashboard sparklines (system samples: 1 Hz).
 const HISTORY_LEN: usize = 240;
+/// Duration of the eased transition when a dashboard graph receives new data.
+/// A short ease-out makes the 1 Hz sample updates glide into place instead of
+/// snapping to the new shape.
+const GRAPH_ANIM: Duration = Duration::from_millis(400);
 /// Height of the Log tab's toolbar row. The Clear button's frame measures
 /// ~30px in this theme; the row asks for a little more so the centred
 /// controls keep breathing room around it.
@@ -82,6 +86,10 @@ pub struct App {
     sys_sample: Option<SysSample>,
     /// Rolling CPU / RAM / VRAM samples for the dashboard sparklines.
     sys_history: VecDeque<SysSample>,
+    /// Temporal interpolation state per dashboard chart: Speed, GPU, VRAM,
+    /// CPU, System RAM. Each eases its displayed curve from the previous
+    /// shape to the newest sample instead of jumping on update.
+    dash_motions: [SeriesMotion; 5],
     tab: usize,
     status: String,
     engine_version: Option<String>,
@@ -124,6 +132,7 @@ impl App {
             sys_rx: sysstats::spawn_sampler(),
             sys_sample: None,
             sys_history: VecDeque::with_capacity(HISTORY_LEN),
+            dash_motions: std::array::from_fn(|_| SeriesMotion::new()),
             tab: 0,
             status: "idle".to_string(),
             engine_version: None,
@@ -916,7 +925,7 @@ impl App {
     /// Dashboard: a responsive grid of hairline cards (Impulse §2 "stat card"),
     /// each with an eyebrow title, a mono figure and a bottom sparkline, over
     /// the engine-reported hints and the raw `serve` bodies.
-    fn render_dashboard(&self, ui: &mut egui::Ui) {
+    fn render_dashboard(&mut self, ui: &mut egui::Ui) {
         // --- series ----------------------------------------------------------
         let decode_hist: Vec<f32> = self
             .tracker
@@ -950,6 +959,21 @@ impl App {
 
         let latest = self.tracker.latest().cloned();
         let gpu = self.sys_sample.as_ref().and_then(|s| s.gpus.first());
+
+        // Ease every chart from what is currently on screen to the newest
+        // sample. The motion works in normalised 0..1 height, so a scale
+        // change (e.g. a new observed maximum) also glides instead of jumping.
+        let vram_scale = gpu.and_then(|g| g.total_mib).map(|t| t as f32 / 1024.0);
+        let ram_scale = self
+            .sys_sample
+            .as_ref()
+            .map(|s| s.ram_total_mib as f32 / 1024.0);
+        let ctx = ui.ctx().clone();
+        let decode_show = self.dash_motions[0].update(&ctx, &decode_hist, None);
+        let gpu_show = self.dash_motions[1].update(&ctx, &gpu_hist, None);
+        let vram_show = self.dash_motions[2].update(&ctx, &vram_hist, vram_scale);
+        let cpu_show = self.dash_motions[3].update(&ctx, &cpu_hist, None);
+        let ram_show = self.dash_motions[4].update(&ctx, &ram_hist, ram_scale);
 
         // --- model / run facts ----------------------------------------------
         let model = self
@@ -1007,7 +1031,6 @@ impl App {
                     ("prefill avg".to_string(), tok_s0(mean(&prefill_hist))),
                 ],
                 series: Vec::new(),
-                scale: None,
             },
             DashCard {
                 title: "Speed",
@@ -1025,8 +1048,7 @@ impl App {
                     _ => "decode · run average".to_string(),
                 }),
                 rows: Vec::new(),
-                series: decode_hist,
-                scale: None,
+                series: decode_show,
             },
             DashCard {
                 title: "GPU",
@@ -1042,8 +1064,7 @@ impl App {
                         .unwrap_or_else(|| "no GPU reported".to_string()),
                 ),
                 rows: Vec::new(),
-                series: gpu_hist,
-                scale: None,
+                series: gpu_show,
             },
             DashCard {
                 title: "VRAM",
@@ -1068,11 +1089,10 @@ impl App {
                     },
                 }),
                 rows: Vec::new(),
-                series: vram_hist,
-                // Chart y-top = total capacity, so the fill height is the true
-                // VRAM fraction (e.g. 235 MiB of 11.8 GiB reads as ~2%, not a
-                // full block pinned to the top).
-                scale: gpu.and_then(|g| g.total_mib).map(|t| t as f32 / 1024.0),
+                // Normalised against the total capacity (`vram_scale`), so
+                // the fill height is the true VRAM fraction (e.g. 235 MiB of
+                // 11.8 GiB reads as ~2%, not a full block pinned at the top).
+                series: vram_show,
             },
             DashCard {
                 title: "CPU",
@@ -1086,8 +1106,7 @@ impl App {
                 heading: None,
                 sub: Some("system load".to_string()),
                 rows: Vec::new(),
-                series: cpu_hist,
-                scale: None,
+                series: cpu_show,
             },
             DashCard {
                 title: "System RAM",
@@ -1107,12 +1126,9 @@ impl App {
                     None => "—".to_string(),
                 }),
                 rows: Vec::new(),
-                series: ram_hist,
-                // Same rule as the VRAM card: fill height = fraction of RAM.
-                scale: self
-                    .sys_sample
-                    .as_ref()
-                    .map(|s| s.ram_total_mib as f32 / 1024.0),
+                // Same rule as the VRAM card: normalised against total RAM
+                // (`ram_scale`), so fill height = fraction of RAM in use.
+                series: ram_show,
             },
         ];
 
@@ -1401,13 +1417,126 @@ struct DashCard {
     sub: Option<String>,
     /// Key / value rows: label left, value right.
     rows: Vec<(String, String)>,
-    /// Sparkline samples; empty means "no chart".
+    /// Sparkline display heights, already normalised to `0..=1` (relative to
+    /// the card's scale) and temporally interpolated by [`SeriesMotion`].
+    /// Empty means "no chart".
     series: Vec<f32>,
-    /// Fixed y-axis top for the sparkline, in the same units as `series`
-    /// (the memory cards pass the device's total capacity). `None` scales to
-    /// the observed maximum -- right for load curves, but it pins a steady
-    /// memory footprint at the chart top (0.5.5 fix).
-    scale: Option<f32>,
+}
+
+/// Temporal interpolation for one dashboard chart.
+///
+/// The sampler delivers discrete samples (CPU / RAM at 1 Hz, GPU every ~5 s)
+/// and speed arrives with engine log lines; painting them directly makes the
+/// curve snap to a new shape on every update. This keeps the previous and next
+/// normalised curves and eases the displayed curve from one to the other over
+/// [`GRAPH_ANIM`], evaluating both across normalised x so a growing or sliding
+/// history morphs smoothly instead of jumping.
+struct SeriesMotion {
+    /// Raw values from the last update — detects when new data arrived.
+    target: Vec<f32>,
+    /// Normalised curve at the start and end of the current transition.
+    from: Vec<f32>,
+    to: Vec<f32>,
+    /// When the current transition started; `None` once it has settled.
+    started: Option<Instant>,
+}
+
+impl SeriesMotion {
+    fn new() -> Self {
+        Self {
+            target: Vec::new(),
+            from: Vec::new(),
+            to: Vec::new(),
+            started: None,
+        }
+    }
+
+    /// Feed the latest raw series (and optional fixed y-scale) and return the
+    /// normalised `0..=1` heights to draw this frame.
+    fn update(
+        &mut self,
+        ctx: &egui::Context,
+        values: &[f32],
+        scale: Option<f32>,
+    ) -> Vec<f32> {
+        if values != self.target.as_slice() {
+            let now = Instant::now();
+            // Capture what is currently on screen as the new starting shape,
+            // so an update arriving mid-animation continues from there.
+            self.from = self.current(now);
+            self.to = normalize_series(values, scale);
+            self.target.clear();
+            self.target.extend_from_slice(values);
+            self.started = Some(now);
+        }
+        let now = Instant::now();
+        let shown = self.current(now);
+        if let Some(started) = self.started {
+            if now.saturating_duration_since(started) < GRAPH_ANIM {
+                ctx.request_repaint();
+            } else {
+                self.started = None;
+            }
+        }
+        shown
+    }
+
+    /// Current interpolated curve at `now` (ease-out cubic).
+    fn current(&self, now: Instant) -> Vec<f32> {
+        if self.to.is_empty() {
+            return Vec::new();
+        }
+        let Some(started) = self.started else {
+            return self.to.clone();
+        };
+        let t = now.saturating_duration_since(started).as_secs_f32()
+            / GRAPH_ANIM.as_secs_f32();
+        if t >= 1.0 {
+            return self.to.clone();
+        }
+        let ease = 1.0 - (1.0 - t.clamp(0.0, 1.0)).powi(3);
+        blend_curves(&self.from, &self.to, ease)
+    }
+}
+
+/// Normalise raw series values to `0..=1` against `scale` (or the observed
+/// maximum when no fixed scale is given). Non-finite samples fall back to 0.
+fn normalize_series(values: &[f32], scale: Option<f32>) -> Vec<f32> {
+    let max = scale
+        .filter(|s| *s > 0.0)
+        .unwrap_or_else(|| values.iter().fold(0.0f32, |m, v| m.max(*v)).max(1.0));
+    values
+        .iter()
+        .map(|v| {
+            let frac = v / max;
+            if frac.is_finite() {
+                frac.clamp(0.0, 1.0)
+            } else {
+                0.0
+            }
+        })
+        .collect()
+}
+
+/// Blend two normalised curves across x: sample `from` at the same normalised
+/// x positions as `to`, then move every point toward `to` by `t` (0..=1).
+fn blend_curves(from: &[f32], to: &[f32], t: f32) -> Vec<f32> {
+    if from.len() < 2 || to.len() < 2 {
+        return to.to_vec();
+    }
+    let last_from = from.len() - 1;
+    let last_to = to.len() - 1;
+    to.iter()
+        .enumerate()
+        .map(|(i, &end)| {
+            let u = i as f32 / last_to as f32;
+            let pos = u * last_from as f32;
+            let seg = (pos.floor() as usize).min(last_from - 1);
+            let frac = pos - seg as f32;
+            let start = from[seg] + (from[seg + 1] - from[seg]) * frac;
+            start + (end - start) * t
+        })
+        .collect()
 }
 
 /// Paint one dashboard card into `rect`.
@@ -1490,7 +1619,7 @@ fn dash_card(
         let chart_h = (inner.bottom() - child.cursor().min.y).max(28.0);
         let (chart_rect, _) =
             child.allocate_exact_size(egui::vec2(inner.width(), chart_h), egui::Sense::hover());
-        sparkline(child.painter(), chart_rect, &card.series, card.scale, accent);
+        sparkline(child.painter(), chart_rect, &card.series, accent);
     }
 }
 
@@ -1505,8 +1634,7 @@ fn dash_card(
 fn sparkline(
     painter: &egui::Painter,
     rect: egui::Rect,
-    values: &[f32],
-    scale: Option<f32>,
+    fracs: &[f32],
     accent: theme::Accent,
 ) {
     painter.hline(
@@ -1514,7 +1642,7 @@ fn sparkline(
         rect.bottom(),
         egui::Stroke::new(1.0, color::STROKE_1),
     );
-    if values.len() < 2 {
+    if fracs.len() < 2 {
         painter.text(
             rect.center(),
             egui::Align2::CENTER_CENTER,
@@ -1524,18 +1652,8 @@ fn sparkline(
         );
         return;
     }
-    let n = values.len();
-    // A fixed scale (a memory card's total capacity) wins over the observed
-    // maximum; points are clamped so an over-capacity sample (shared-memory
-    // spill) cannot paint above the chart.
-    let max = scale
-        .filter(|s| *s > 0.0)
-        .unwrap_or_else(|| values.iter().fold(0.0f32, |m, v| m.max(*v)).max(1.0));
-    let fracs: Vec<f32> = values
-        .iter()
-        .map(|v| (v / max).clamp(0.0, 1.0))
-        .collect();
-    let tangents = monotone_tangents(&fracs);
+    let n = fracs.len();
+    let tangents = monotone_tangents(fracs);
     let x_at = |i: usize| rect.left() + (i as f32 / (n - 1) as f32) * rect.width();
     let y_at = |frac: f32| rect.bottom() - 2.0 - frac.clamp(0.0, 1.0) * (rect.height() - 6.0);
     // Hermite interpolation on sample segment `seg` at t in 0..=1.

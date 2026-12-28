@@ -122,14 +122,17 @@ the repo held no LICENSE file; the standard MIT text (Copyright (c) 2026
 akshayalix) is now at the root and the README points at it. No code changes.
 See **0.5.8 — MIT license file** below.
 
-**0.10.0 (this pass) — smooth dashboard graph interpolation**, written
-2026-12-28 at the user's request ("add smooth graph interpolations in the
-dashboard section"). The user also asked about a release app icon, then said
-to skip it — no icon change was made. The dashboard `sparkline` in
-`src/app.rs` now joins samples with a monotone cubic Hermite spline
-(Fritsch–Carlson tangents) for both the stroke and the area fill instead of
-straight segments. Version 0.9.1 → 0.10.0. See **0.10.0 — smooth dashboard
-graph interpolation** below.
+**0.10.0 (this pass) — smooth dashboard graph updates**, written 2026-12-28
+at the user's request. The user first asked for "smooth graph interpolations
+in the dashboard section" and about an app icon, then clarified that the real
+issue was **instant graph updates** ("updates were instant like changing
+suddenly which looked like lagging") — they want the transition between the
+old and new sample state eased over time. The icon request was withdrawn
+("skip the app icon leave it as it is") — no icon change was made. Dashboard
+charts now ease from the previous displayed curve to the new curve over ~400
+ms via a `SeriesMotion` state per chart, in addition to the monotone cubic
+spline curve look. Version 0.9.1 → 0.10.0. See **0.10.0 — smooth dashboard
+graph updates** below.
 
 **0.9.1 — engine auto-discovery fallback**, written 2026-12-28 at
 the user's suggestion ("should we add in our app to look for either
@@ -216,7 +219,8 @@ spec synced to rustingstrata 1.9.1** below.
 | `36aa88b` | docs: README note — rename the engine to `rust.exe` |
 | `9c4b607` | docs: name the shipped engine binary in the rename note |
 | `8bf8b11` | feat: engine auto-discovery fallback — `rust.exe`, then `rustingstrata-windows-x86_64.exe` (0.9.1) |
-| *(this commit)* | feat: smooth dashboard graph interpolation — monotone cubic sparklines (0.10.0) |
+| `c1569db` | feat: smooth dashboard graph curves — monotone cubic sparklines (0.10.0) |
+| *(this commit)* | feat: animate dashboard graph updates — eased transitions between samples (0.10.0) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
@@ -261,36 +265,51 @@ screenshots). `/.tmp_img/` stays in `.gitignore` as a guard for future scratch.
 ignored); the user will add one from their build sandbox for reproducible
  dependency versions.
 
-## 0.10.0 — smooth dashboard graph interpolation (2026-12-28)
+## 0.10.0 — smooth dashboard graph updates (2026-12-28)
 
-User request: "add smooth graph interpolations in the dashboard section, also
-the release build has no app icon can we use the attached image as icon?"
-Then: "on a second thought skip the app icon leave it as it is." So only the
-graph smoothing was implemented; the app icon was left untouched.
+User first asked for "smooth graph interpolations in the dashboard section"
+plus an app icon, then clarified: the complaint was that graph line updates
+were instant ("changing suddenly which looked like lagging"), so the desired
+behaviour is a smooth **temporal** transition between the old and new sample
+state, not (only) a curved line shape. The app-icon request was withdrawn:
+"on a second thought skip the app icon leave it as it is."
 
 ### What changed
 
 - `src/app.rs`:
-  - `sparkline` now normalises the samples to `fracs` and interpolates them
-    with a **monotone cubic Hermite spline** (Fritsch–Carlson), so every
-    dashboard chart (Speed, GPU, VRAM, CPU, System RAM) curves smoothly
-    between samples instead of using straight segments.
-  - New helper `monotone_tangents(values)` computes the segment tangents:
-    interior slopes are the harmonic mean of adjacent secants (0 at turns),
-    endpoints use the adjacent secant, then the Fritsch–Carlson clamp
-    (`alpha^2 + beta^2 <= 9`) keeps the spline monotone/overshoot-free — a
-    flat memory curve stays flat and a peak never bulges above its sample.
-  - The area fill (2px columns) evaluates the same Hermite curve per column;
-    the stroke is resampled every ~3px per segment (1–64 steps) so short
-    series still render as a smooth curve. The newest-sample dot stays on the
-    exact last data point.
-- `Cargo.toml` 0.9.1 → 0.10.0; `CHANGELOG.md` `[0.10.0]` entry added.
+  - New `SeriesMotion` state per dashboard chart (Speed, GPU, VRAM, CPU,
+    System RAM) held in `App.dash_motions: [SeriesMotion; 5]`.
+  - `render_dashboard` is now `&mut self`: it feeds each chart's raw history
+    + scale into `SeriesMotion::update`, which normalises to `0..=1` and
+    detects new data. On change it captures the currently displayed curve as
+    `from`, stores the new normalised curve as `to`, and eases with an
+    ease-out cubic over `GRAPH_ANIM = 400 ms` (restarting from the current
+    in-flight curve if another update arrives mid-transition). While animating
+    it calls `ctx.request_repaint()` for each frame; the 1 Hz sampler's next
+    tick comes through the existing poll repaint path.
+  - `blend_curves(from, to, t)` interpolates across normalised x: each point
+    of `to` samples `from` at the same chart position and lerps toward `to`,
+    so a growing history (left start) or a sliding 240-sample history morphs
+    smoothly; because values are normalised per state, an observed-maximum /
+    scale change glides instead of snapping.
+  - `normalize_series` centralises the old fixed-scale/observed-max math;
+    `DashCard` now carries already-normalised `series` and no `scale` field.
+  - The geometric look from the first 0.10.0 commit is kept: `sparkline`
+    draws the curve and area fill with a monotone cubic Hermite spline
+    (`monotone_tangents`, Fritsch–Carlson) instead of straight segments.
+  - `render_dashboard` normalises memory cards against VRAM/RAM total and
+    activity cards against observed max, same as before.
+- `Cargo.toml` 0.9.1 → 0.10.0; `CHANGELOG.md` `[0.10.0]` entry updated to
+  cover both the eased update and the curved stroke.
 
 ### Verification (no-build rule)
 
-- Static review only: closure captures (`fracs`, `tangents`) and `y_at` /
-  `sample` calls type-check by inspection; no new egui APIs used.
-- Visual smoothness is unverified here — the user's build will confirm.
+- Static review only: disjoint field borrows in `render_dashboard` (`gpu`
+  from `sys_sample`, mutations of `dash_motions`), array init via
+  `std::array::from_fn`, closure captures in `sparkline`/`blend_curves` and
+  `egui::Context::{clone, request_repaint}` usage checked by inspection.
+- The animation timing/feel is unverified here — the user's build will
+  confirm.
 
 ## 0.9.0 — selectable accent color (2026-12-28)
 
