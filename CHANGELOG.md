@@ -13,6 +13,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follo
   previous defaults (Model and Hardware open, the rest closed). Older settings
   files without the new field still load (serde default).
 
+### Fixed
+- Build error `E0277` in `render_run_tab`: `BTreeMap<String, bool>::get` was
+  passed `&&str`; it now dereferences the section to `&str` (`get(*section)`).
+
 ## [0.10.0] - 2026-12-28
 
 ### Added

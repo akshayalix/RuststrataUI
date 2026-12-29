@@ -739,7 +739,7 @@ impl App {
                     // session; `settings.run_sections_open` carries it across
                     // restarts. First launch (no saved entry): Model and
                     // Hardware open, the rest closed.
-                    let saved = self.settings.run_sections_open.get(section).copied();
+                    let saved = self.settings.run_sections_open.get(*section).copied();
                     let default_open =
                         saved.unwrap_or(*section == "Model" || *section == "Hardware");
                     let id = ui.make_persistent_id(("run_section", *section));

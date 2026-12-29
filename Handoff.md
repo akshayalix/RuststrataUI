@@ -228,7 +228,8 @@ spec synced to rustingstrata 1.9.1** below.
 | `f068560` | feat: animate dashboard graph updates — eased transitions between samples (0.10.0) |
 | `9679786` | docs: README — Terminal tab renamed to Log tab (0.10.0) |
 | `2dba125` | docs: README credits section for the original Rusting Strata repo (0.10.0, no version bump) |
-| *(this commit)* | feat: remember Run-tab section collapse state across restarts (0.11.0) |
+| *(previous)* | feat: remember Run-tab section collapse state across restarts (0.11.0) |
+| *(this commit)* | fix: deref section key in `run_sections_open.get(*section)` (E0277) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
@@ -315,6 +316,15 @@ gap was across restarts.
   header content as `CollapsingHeader`.
 - Behaviour unverified here — the user's build will confirm (toggle a section,
   restart, state should persist).
+
+### Build finding (2026-12-29)
+
+The user's build reported one error, `E0277` at `src/app.rs:742`:
+`BTreeMap<String, bool>::get` requires `String: Borrow<Q>` where `Q` is the
+lookup key; `section` in the `for section in cli_spec::SECTIONS` loop is
+`&&str`, so `get(section)` asked for `String: Borrow<&str>` (unimplemented).
+Fixed by passing `get(*section)` (`&str`, which `String` borrows as `str`).
+CHANGELOG `[0.11.0]` gained a **Fixed** entry; awaiting the user's rebuild.
 
 ## 0.10.0 — smooth dashboard graph updates (2026-12-28)
 
