@@ -748,9 +748,21 @@ impl App {
                         id,
                         default_open,
                     );
-                    let header = state.show_header(ui, |ui| {
-                        ui.label(theme::group(*section));
+                    // Make the heading text a click target too, so the whole
+                    // title acts as a toggle button and not just the arrow.
+                    let mut title: Option<egui::Response> = None;
+                    let mut header = state.show_header(ui, |ui| {
+                        title = Some(
+                            ui.label(theme::group(*section))
+                                .interact(egui::Sense::click()),
+                        );
                     });
+                    if title.is_some_and(|t| t.clicked()) {
+                        header.toggle();
+                    }
+                    if let Some(t) = title {
+                        let _ = t.on_hover_cursor(egui::CursorIcon::PointingHand);
+                    }
                     let open = header.is_open();
                     header.body(|ui| {
                         egui::Grid::new(*section)

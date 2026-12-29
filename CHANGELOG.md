@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.11.1] - 2026-12-29
+
+### Changed
+- **Run-tab section headings are now click targets.** Clicking the section
+  title text (e.g. MODEL, HARDWARE) expands/collapses the section, same as
+  the arrow; the arrow keeps working. The cursor shows a pointing hand over
+  the heading. Implemented by adding `Sense::click` to the heading label's
+  response in `render_run_tab` and calling `HeaderResponse::toggle` on click,
+  so the egui-memory + `settings.json` persistence from 0.11.0 is untouched.
+
 ## [0.11.0] - 2026-12-29
 
 ### Added

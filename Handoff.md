@@ -1,7 +1,10 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-29 — **0.11.0**
+> commit** (see `AGENTS.md`). Last updated: 2026-12-29 — **0.11.1**
+> (Run-tab section headings are now click targets: clicking the title text
+> toggles the section, not just the arrow) awaits the user's build;
+> **0.11.0**
 > (Run-tab section collapse state persisted to `settings.json`) awaits the
 > user's build; **0.10.0**
 > (smooth dashboard graph interpolation; its pass also gained the README
