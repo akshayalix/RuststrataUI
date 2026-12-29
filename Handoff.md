@@ -229,7 +229,8 @@ spec synced to rustingstrata 1.9.1** below.
 | `9679786` | docs: README — Terminal tab renamed to Log tab (0.10.0) |
 | `2dba125` | docs: README credits section for the original Rusting Strata repo (0.10.0, no version bump) |
 | *(previous)* | feat: remember Run-tab section collapse state across restarts (0.11.0) |
-| *(this commit)* | fix: deref section key in `run_sections_open.get(*section)` (E0277) |
+| *(previous)* | fix: deref section key in `run_sections_open.get(*section)` (E0277) |
+| *(this commit)* | docs: record the clean 0.11.0 build |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
@@ -324,7 +325,10 @@ The user's build reported one error, `E0277` at `src/app.rs:742`:
 lookup key; `section` in the `for section in cli_spec::SECTIONS` loop is
 `&&str`, so `get(section)` asked for `String: Borrow<&str>` (unimplemented).
 Fixed by passing `get(*section)` (`&str`, which `String` borrows as `str`).
-CHANGELOG `[0.11.0]` gained a **Fixed** entry; awaiting the user's rebuild.
+CHANGELOG `[0.11.0]` gained a **Fixed** entry. The user's rebuild on
+2026-12-29 was **clean — no errors** ("Build without errors"). 0.11.0 remains
+untagged, awaiting explicit tag approval and confirmation that the collapse
+state persists across restarts.
 
 ## 0.10.0 — smooth dashboard graph updates (2026-12-28)
 
