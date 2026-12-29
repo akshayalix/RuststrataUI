@@ -757,7 +757,7 @@ impl App {
                                 .interact(egui::Sense::click()),
                         );
                     });
-                    if title.is_some_and(|t| t.clicked()) {
+                    if title.as_ref().is_some_and(|t| t.clicked()) {
                         header.toggle();
                     }
                     if let Some(t) = title {
