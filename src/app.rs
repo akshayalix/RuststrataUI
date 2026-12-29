@@ -735,20 +735,40 @@ impl App {
                     if section_specs.is_empty() {
                         continue;
                     }
-                    let open = *section == "Model" || *section == "Hardware";
-                    egui::CollapsingHeader::new(theme::group(*section))
-                        .default_open(open)
-                        .show(ui, |ui| {
-                            egui::Grid::new(*section)
-                                .num_columns(2)
-                                .spacing([20.0, 12.0])
-                                .show(ui, |ui| {
-                                    for spec in section_specs {
-                                        self.render_arg(ui, spec);
-                                        ui.end_row();
-                                    }
-                                });
-                        });
+                    // Open/closed state: egui's memory carries it within the
+                    // session; `settings.run_sections_open` carries it across
+                    // restarts. First launch (no saved entry): Model and
+                    // Hardware open, the rest closed.
+                    let saved = self.settings.run_sections_open.get(section).copied();
+                    let default_open =
+                        saved.unwrap_or(*section == "Model" || *section == "Hardware");
+                    let id = ui.make_persistent_id(("run_section", *section));
+                    let state = egui::collapsing_header::CollapsingState::load_with_default_open(
+                        ui.ctx(),
+                        id,
+                        default_open,
+                    );
+                    let header = state.show_header(ui, |ui| {
+                        ui.label(theme::group(*section));
+                    });
+                    let open = header.is_open();
+                    header.body(|ui| {
+                        egui::Grid::new(*section)
+                            .num_columns(2)
+                            .spacing([20.0, 12.0])
+                            .show(ui, |ui| {
+                                for spec in section_specs {
+                                    self.render_arg(ui, spec);
+                                    ui.end_row();
+                                }
+                            });
+                    });
+                    if saved != Some(open) {
+                        self.settings
+                            .run_sections_open
+                            .insert((*section).to_string(), open);
+                        self.mark_settings_dirty(ui.ctx());
+                    }
                 }
                 ui.add_space(12.0);
                 ui.label(theme::group("Command preview"));

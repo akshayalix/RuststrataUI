@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.11.0] - 2026-12-29
+
+### Added
+- **Run-tab section collapse state persists across restarts.** The open/closed
+  state of the Model, Control vectors, Hardware, Context & cache, Sampling,
+  Speculative, Thinking and Serving sections is now saved to `settings.json`
+  (`run_sections_open`) and restored on the next launch. First launch keeps the
+  previous defaults (Model and Hardware open, the rest closed). Older settings
+  files without the new field still load (serde default).
+
 ## [0.10.0] - 2026-12-28
 
 ### Added

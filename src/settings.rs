@@ -60,6 +60,13 @@ pub struct Settings {
     /// as empty. Resolved to the full palette in `App::new` via `theme::resolve`.
     #[serde(default)]
     pub accent: String,
+    /// Open/closed state of the Run-tab argument sections (section name →
+    /// open). Egui's own memory already remembers the state within a session;
+    /// this map carries it across restarts. Sections missing here fall back to
+    /// the built-in defaults (Model and Hardware open, the rest closed).
+    /// `#[serde(default)]` keeps older settings files loadable.
+    #[serde(default)]
+    pub run_sections_open: BTreeMap<String, bool>,
 }
 
 impl Settings {

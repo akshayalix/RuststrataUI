@@ -1,7 +1,9 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-28 — **0.10.0**
+> commit** (see `AGENTS.md`). Last updated: 2026-12-29 — **0.11.0**
+> (Run-tab section collapse state persisted to `settings.json`) awaits the
+> user's build; **0.10.0**
 > (smooth dashboard graph interpolation; its pass also gained the README
 > credits section for the original Rusting Strata repo) awaits the user's
 > build; **0.9.1**
@@ -225,12 +227,15 @@ spec synced to rustingstrata 1.9.1** below.
 | `c1569db` | feat: smooth dashboard graph curves — monotone cubic sparklines (0.10.0) |
 | `f068560` | feat: animate dashboard graph updates — eased transitions between samples (0.10.0) |
 | `9679786` | docs: README — Terminal tab renamed to Log tab (0.10.0) |
-| *(this commit)* | docs: README credits section for the original Rusting Strata repo (0.10.0, no version bump) |
+| `2dba125` | docs: README credits section for the original Rusting Strata repo (0.10.0, no version bump) |
+| *(this commit)* | feat: remember Run-tab section collapse state across restarts (0.11.0) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.10.0** (smooth dashboard graph interpolation) — committed
+**Version:** **0.11.0** (Run-tab section collapse state persistence) —
+committed 2026-12-29, awaiting the user's build + confirmation. `0.10.0`
+(smooth dashboard graph interpolation) committed
 2026-12-28, awaiting the user's build + confirmation. `0.9.1`
 (engine auto-discovery fallback) committed 2026-12-28 (`8bf8b11`), untagged,
 awaiting the user's build + confirmation. `0.9.0` (selectable
@@ -269,6 +274,47 @@ screenshots). `/.tmp_img/` stays in `.gitignore` as a guard for future scratch.
 **Open:** the repo has **no committed `Cargo.lock`** (never tracked, not
 ignored); the user will add one from their build sandbox for reproducible
  dependency versions.
+
+## 0.11.0 — remember Run-tab section collapse state (2026-12-29)
+
+User request: remember the expand/collapse state of the Run tab's collapsible
+sections (Model, Control vectors, Hardware, …). Egui's memory already carried
+the state within a session (no storage backend, so it was lost on exit); the
+gap was across restarts.
+
+### What changed
+
+- `src/settings.rs`: new `Settings` field
+  `#[serde(default)] run_sections_open: BTreeMap<String, bool>` (section name →
+  open). `#[serde(default)]` keeps older settings files loadable, matching the
+  existing pattern (`window_size`, `close_to_tray`, `accent`).
+- `src/app.rs` `render_run_tab`: the sections switched from
+  `egui::CollapsingHeader::new(...).default_open(...)` to
+  `egui::collapsing_header::CollapsingState::load_with_default_open(ctx, id, …)`
+  + `show_header` + `HeaderResponse::body`, with
+  `id = ui.make_persistent_id(("run_section", *section))` (distinct from the
+  inner `egui::Grid::new(*section)` id namespace). Default open state is the
+  saved value if present, else the old built-in default (Model and Hardware
+  open). After rendering each section, the current `is_open()` is written back
+  into `settings.run_sections_open` and `mark_settings_dirty` fires only when
+  it changed — so the existing 500 ms debounce writes `settings.json`.
+- API verified against the egui 0.38.1 crate source (docs.rs has no 0.38.x
+  builds): `CollapsingState::{load, load_with_default_open, store(&self, ctx),
+  is_open}`, `show_header` → `HeaderResponse::{is_open, body}`, and
+  `show_body_*` stores the state to egui memory itself. `CollapsingState` is
+  not re-exported at the egui root; it lives at
+  `egui::collapsing_header::CollapsingState`.
+- `Cargo.toml` 0.10.0 → 0.11.0; `CHANGELOG.md` `[0.11.0]` entry.
+
+### Verification (no-build rule)
+
+- Static review only: borrow split checked by inspection (the `saved` lookup
+  copies out before the body closure mutably borrows `self`; `header` is
+  consumed by `.body()` before `self.settings` is mutated). Visual output
+  should be identical — `show_header` renders the same default toggle icon +
+  header content as `CollapsingHeader`.
+- Behaviour unverified here — the user's build will confirm (toggle a section,
+  restart, state should persist).
 
 ## 0.10.0 — smooth dashboard graph updates (2026-12-28)
 
