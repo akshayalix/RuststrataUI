@@ -1,7 +1,9 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-29 — **0.11.1**
+> commit** (see `AGENTS.md`). Last updated: 2026-12-30 — **0.12.0**
+> (status-bar RESET button: all command arguments back to engine defaults,
+> persisted immediately) awaits the user's build; **0.11.1**
 > (Run-tab section headings are now click targets: clicking the title text
 > toggles the section, not just the arrow) awaits the user's build;
 > **0.11.0**
@@ -233,7 +235,11 @@ spec synced to rustingstrata 1.9.1** below.
 | `2dba125` | docs: README credits section for the original Rusting Strata repo (0.10.0, no version bump) |
 | *(previous)* | feat: remember Run-tab section collapse state across restarts (0.11.0) |
 | *(previous)* | fix: deref section key in `run_sections_open.get(*section)` (E0277) |
-| *(this commit)* | docs: record the clean 0.11.0 build |
+| `90aff85` | docs: record the clean 0.11.0 build |
+| `e5ed599` | feat: run-tab section headings are click targets (0.11.1) |
+| `1135bff` | fix: borrow Option<Response> for click check to avoid move error (E0382) |
+| `3870efa` | fix screenshots |
+| *(this commit)* | feat: status-bar RESET button — all command arguments to defaults (0.12.0) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
@@ -279,6 +285,39 @@ screenshots). `/.tmp_img/` stays in `.gitignore` as a guard for future scratch.
 **Open:** the repo has **no committed `Cargo.lock`** (never tracked, not
 ignored); the user will add one from their build sandbox for reproducible
  dependency versions.
+
+## 0.12.0 — status-bar RESET button (2026-12-30)
+
+User request: a reset button in the bottom status bar, right side beside the
+branding, resetting all commands to defaults ("a clean slate"). Scope was
+clarified with the user: **arguments only** — logs, dashboard history, accent,
+window geometry and tray toggle stay untouched.
+
+### What changed
+
+- `src/app.rs`:
+  - New `reset_arguments()`: clears every per-command argument map in
+    `App.values` (empty map = `ArgValue::Default` = no flag passed = engine
+    default), calls `persist_settings()` immediately so the reset survives a
+    restart, and reports "arguments reset to defaults" in the status line +
+    Log tab.
+  - `render_status_bar`: a small outlined `RESET` button (same visual language
+    as the top-bar STOP outline — `theme::meta` text, `frame(true)`,
+    `STROKE_2` hairline, zero corner radius, 58×20 min size) added inside the
+    existing `right_to_left` layout **after** the branding label, so it sits
+    immediately to the left of `ruststrataui vX.Y.Z`. Tooltip via
+    `Response::on_hover_text` ("Reset all command arguments to defaults").
+- `Cargo.toml` 0.11.1 → 0.12.0; `CHANGELOG.md` `[0.12.0]` entry.
+
+### Verification (no-build rule)
+
+- Static review only: `Button::{new, frame, stroke, corner_radius, min_size}`
+  and `Response::on_hover_text` (impl Into<WidgetText>) are all patterns
+  already used elsewhere in this file; `theme::meta` returns `RichText`, which
+  `Button::new` accepts. No new imports, no borrow conflicts (the button is
+  created inside the status-bar closure that already holds `&mut self`).
+- Visual placement (button left of the branding, 30px strip fit) unverified
+  here — the user's build will confirm.
 
 ## 0.11.0 — remember Run-tab section collapse state (2026-12-29)
 

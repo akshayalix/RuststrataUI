@@ -3,6 +3,18 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.12.0] - 2026-12-30
+
+### Added
+- **Reset button in the status bar.** A small outlined `RESET` button now sits
+  in the bottom status bar, to the left of the `ruststrataui vX.Y.Z` branding.
+  Clicking it resets **all command arguments to the engine defaults** — every
+  Run-tab field goes back to "no flag passed" (clean slate) — and the reset is
+  written to `settings.json` immediately, so it survives a restart. The
+  action is reported in the status line and the Log tab ("arguments reset to
+  defaults"). Window size/position, accent, tray toggle and section collapse
+  state are untouched. Hovering the button shows a tooltip.
+
 ## [0.11.1] - 2026-12-29
 
 ### Changed

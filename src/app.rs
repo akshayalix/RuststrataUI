@@ -340,6 +340,18 @@ impl App {
         }
     }
 
+    /// Clean slate: reset every command's argument values to the engine
+    /// defaults (an empty map means no flags are passed), then write
+    /// settings.json immediately so the reset survives a restart.
+    fn reset_arguments(&mut self) {
+        for vmap in self.values.values_mut() {
+            vmap.clear();
+        }
+        self.persist_settings();
+        self.status = "arguments reset to defaults".to_string();
+        self.push_log(LogKind::Sys, self.status.clone());
+    }
+
     fn save_preset(&mut self) {
         let dir = Settings::presets_dir();
         let _ = std::fs::create_dir_all(&dir);
@@ -705,6 +717,19 @@ impl App {
                     ))
                     .color(color::TEXT_4),
                 );
+                // RESET: clean slate for all command arguments (the branding
+                // label stays rightmost; the button sits to its left).
+                let resp = ui.add(
+                    egui::Button::new(theme::meta("RESET").color(color::TEXT_2))
+                        .frame(true)
+                        .stroke(egui::Stroke::new(1.0, color::STROKE_2))
+                        .corner_radius(egui::CornerRadius::ZERO)
+                        .min_size(egui::vec2(58.0, 20.0)),
+                );
+                resp.on_hover_text("Reset all command arguments to defaults");
+                if resp.clicked() {
+                    self.reset_arguments();
+                }
             });
         });
     }
