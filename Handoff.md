@@ -5,7 +5,8 @@
 > (CLI argument spec synced to rustingstrata **1.9.3**: new `--watchdog`,
 > `--resident-layers`, `--weight-stream`, the `--kv-stream` group and
 > `--ctx-checkpoints` / `--checkpoint-min-step`; `--backend` gained `metal`,
-> `--k`/`--v` gained `f32`) awaits the user's build; **0.12.0**
+> `--k`/`--v` gained `f32`) is **built and user-confirmed clean** (2026-12-31,
+> "build without any errors"); tag awaits explicit approval; **0.12.0**
 > (status-bar RESET button: all command arguments back to engine defaults,
 > persisted immediately; borderless label, accent color on hover) is
 > **built and user-confirmed**, tag awaits explicit approval; **0.11.1**
@@ -248,13 +249,16 @@ spec synced to rustingstrata 1.9.1** below.
 | `7b9b7a4` | fix: chain on_hover_text onto the response — it consumes self in egui 0.38 (E0382) |
 | `3af2f7e` | feat: borderless RESET label — accent color on hover instead of a button frame (0.12.0) |
 | `ab912fb` | docs: record the clean 0.12.0 build + user confirmation |
-| *(this commit)* | feat: sync CLI argument spec to rustingstrata 1.9.3 (0.13.0) |
+| `76d9890` | feat: sync CLI argument spec to rustingstrata 1.9.3 (0.13.0) |
+| *(this commit)* | docs: record the clean 0.13.0 build + user confirmation |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
 **Version:** **0.13.0** (CLI argument spec synced to rustingstrata 1.9.3)
-committed 2026-12-31, awaiting the user's build + confirmation.
+committed 2026-12-31 (`76d9890`), **built and user-confirmed clean
+2026-12-31** ("build without any errors"), untagged pending explicit tag
+approval.
 **0.12.0** (status-bar RESET button — arguments to defaults;
 borderless label, accent on hover) committed 2026-12-30/31
 (`8a5e8a4` + fixes `7b9b7a4`, `3af2f7e`), **built and user-confirmed
@@ -346,6 +350,12 @@ User request: "lets update cli flags with latest 'rust.exe' release."
   pending step).
 - Known limitation unchanged: bare `--mtp` / `--preserve-thinking` (optional
   values) still cannot be expressed as bare flags — explicit values only.
+
+### Build confirmation (2026-12-31)
+
+The user built 0.13.0 in their sandbox — **clean build, no errors**
+("version 0.13.0 build without any errors"). 0.13.0 is untagged pending
+explicit tag approval per the release convention.
 
 ## 0.12.0 — status-bar RESET button (2026-12-30)
 
