@@ -1,9 +1,10 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-30 — **0.12.0**
+> commit** (see `AGENTS.md`). Last updated: 2026-12-31 — **0.12.0**
 > (status-bar RESET button: all command arguments back to engine defaults,
-> persisted immediately) awaits the user's build; **0.11.1**
+> persisted immediately; borderless label, accent color on hover) is
+> **built and user-confirmed**, tag awaits explicit approval; **0.11.1**
 > (Run-tab section headings are now click targets: clicking the title text
 > toggles the section, not just the arrow) awaits the user's build;
 > **0.11.0**
@@ -239,13 +240,22 @@ spec synced to rustingstrata 1.9.1** below.
 | `e5ed599` | feat: run-tab section headings are click targets (0.11.1) |
 | `1135bff` | fix: borrow Option<Response> for click check to avoid move error (E0382) |
 | `3870efa` | fix screenshots |
-| *(this commit)* | feat: status-bar RESET button — all command arguments to defaults (0.12.0) |
+| `8a5e8a4` | feat: status-bar RESET button — all command arguments to defaults (0.12.0) |
+| `7b9b7a4` | fix: chain on_hover_text onto the response — it consumes self in egui 0.38 (E0382) |
+| `3af2f7e` | feat: borderless RESET label — accent color on hover instead of a button frame (0.12.0) |
+| *(this commit)* | docs: record the clean 0.12.0 build + user confirmation |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.11.0** (Run-tab section collapse state persistence) —
-committed 2026-12-29, awaiting the user's build + confirmation. `0.10.0`
+**Version:** **0.12.0** (status-bar RESET button — arguments to defaults;
+borderless label, accent on hover) committed 2026-12-30/31
+(`8a5e8a4` + fixes `7b9b7a4`, `3af2f7e`), **built and user-confirmed
+2026-12-31** ("result is as expected"), untagged pending explicit tag
+approval. `0.11.1` (Run-tab section headings as click targets) committed
+2026-12-29, awaiting the user's build + confirmation. `0.11.0` (Run-tab
+section collapse state persistence) committed 2026-12-29, built clean.
+`0.10.0`
 (smooth dashboard graph interpolation) committed
 2026-12-28, awaiting the user's build + confirmation. `0.9.1`
 (engine auto-discovery fallback) committed 2026-12-28 (`8bf8b11`), untagged,
@@ -340,7 +350,11 @@ picks `accent.base` vs `TEXT_2` → `painter::text` centered in the rect
 (JetBrains Mono Medium 11, matching the `meta` role font). The tooltip
 (`on_hover_text`, chained by value per the finding above) and the
 `reset_arguments()` click behavior are unchanged. New `fonts` import in
-`src/app.rs`. Awaiting the user's rebuild.
+`src/app.rs`.
+
+**Build confirmation (2026-12-31):** the user rebuilt and confirmed the
+borderless accent-on-hover RESET label renders and behaves "as expected".
+0.12.0 is untagged pending explicit tag approval per the release convention.
 
 ## 0.11.0 — remember Run-tab section collapse state (2026-12-29)
 
