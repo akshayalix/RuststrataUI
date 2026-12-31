@@ -3,6 +3,35 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.13.0] - 2026-12-31
+
+### Changed
+- **CLI argument surface updated to rustingstrata 1.9.3.** `src/cli_spec.rs`
+  re-synced against `rust.exe serve --help` of the root engine binary
+  (rustingstrata 1.9.3; previous sync targeted 1.9.1).
+
+### Added
+- New `serve` options in the Run tab:
+  - **Hardware** — `--watchdog` (RAM watchdog / working-set governor, opt-in
+    SSD-wear protection), `--resident-layers <N>` (dense layer streaming:
+    first N layers stay in VRAM, the rest stream from host RAM) and
+    `--weight-stream <sync|async>` (streaming mode, used with
+    `--resident-layers`).
+  - **Context & cache** — `--kv-stream` (page/stream the KV cache between
+    host RAM and VRAM for contexts larger than VRAM), `--kv-resident-mib` and
+    `--kv-resident-mib-decode` (paged-pool resident VRAM budgets, prefill /
+    decode), `--kv-stream-mtp` (page the MTP draft head's KV too),
+    `--ctx-checkpoints <N>` (context checkpoints per slot for
+    recurrent-layer models, default 8) and `--checkpoint-min-step <N>`
+    (minimum checkpoint spacing in tokens, default 4096).
+
+### Changed
+- `--backend` dropdown gained **metal** (default is now described as Metal on
+  macOS, otherwise CUDA then Vulkan).
+- `--k` / `--v` dropdowns gained **f32** (CPU cache type); the `--kv` hint
+  now mentions f32 as the CPU default alongside f16 for GPU.
+- All option tooltips refreshed from the 1.9.3 help text.
+
 ## [0.12.0] - 2026-12-30
 
 ### Added

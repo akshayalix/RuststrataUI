@@ -35,7 +35,7 @@ override generic defaults when they conflict.
   non-painting work and `ui(&mut self, ui: &mut Ui, frame)` for rendering;
   the app creator returns `Ok(Box::new(...))`.
 - Argument surface lives in `src/cli_spec.rs` — transcribed from
-  `rust.exe serve --help` of 1.9.1 (the newest release verified; `chat --help`
+  `rust.exe serve --help` of 1.9.3 (the newest release verified; `chat --help`
   cross-checked too). If the CLI version changes, re-check `--help` output and
   update the spec + telemetry parsers together.
 - Telemetry parsers target the log formats verified in 1.8.5 (`prefill N tok/s`,

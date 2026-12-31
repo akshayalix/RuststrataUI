@@ -1,7 +1,11 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-31 — **0.12.0**
+> commit** (see `AGENTS.md`). Last updated: 2026-12-31 — **0.13.0**
+> (CLI argument spec synced to rustingstrata **1.9.3**: new `--watchdog`,
+> `--resident-layers`, `--weight-stream`, the `--kv-stream` group and
+> `--ctx-checkpoints` / `--checkpoint-min-step`; `--backend` gained `metal`,
+> `--k`/`--v` gained `f32`) awaits the user's build; **0.12.0**
 > (status-bar RESET button: all command arguments back to engine defaults,
 > persisted immediately; borderless label, accent color on hover) is
 > **built and user-confirmed**, tag awaits explicit approval; **0.11.1**
@@ -243,12 +247,15 @@ spec synced to rustingstrata 1.9.1** below.
 | `8a5e8a4` | feat: status-bar RESET button — all command arguments to defaults (0.12.0) |
 | `7b9b7a4` | fix: chain on_hover_text onto the response — it consumes self in egui 0.38 (E0382) |
 | `3af2f7e` | feat: borderless RESET label — accent color on hover instead of a button frame (0.12.0) |
-| *(this commit)* | docs: record the clean 0.12.0 build + user confirmation |
+| `ab912fb` | docs: record the clean 0.12.0 build + user confirmation |
+| *(this commit)* | feat: sync CLI argument spec to rustingstrata 1.9.3 (0.13.0) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.12.0** (status-bar RESET button — arguments to defaults;
+**Version:** **0.13.0** (CLI argument spec synced to rustingstrata 1.9.3)
+committed 2026-12-31, awaiting the user's build + confirmation.
+**0.12.0** (status-bar RESET button — arguments to defaults;
 borderless label, accent on hover) committed 2026-12-30/31
 (`8a5e8a4` + fixes `7b9b7a4`, `3af2f7e`), **built and user-confirmed
 2026-12-31** ("result is as expected"), untagged pending explicit tag
@@ -295,6 +302,50 @@ screenshots). `/.tmp_img/` stays in `.gitignore` as a guard for future scratch.
 **Open:** the repo has **no committed `Cargo.lock`** (never tracked, not
 ignored); the user will add one from their build sandbox for reproducible
  dependency versions.
+
+## 0.13.0 — CLI argument spec synced to rustingstrata 1.9.3 (2026-12-31)
+
+User request: "lets update cli flags with latest 'rust.exe' release."
+
+### What changed
+
+- Source of truth: the root `rust.exe` reports **rustingstrata 1.9.3**
+  (previous sync, 0.8.0, targeted 1.9.1); `rust.exe serve --help` was
+  re-read and `src/cli_spec.rs` re-synced. No 1.9.1 flags were removed.
+- New options in `src/cli_spec.rs`:
+  - **Hardware** — `--watchdog` (flag: RAM watchdog + working-set governor,
+    opt-in SSD-wear protection), `--resident-layers <N>` (number: dense layer
+    streaming — first N layers stay in VRAM, rest stream from host RAM),
+    `--weight-stream <sync|async>` (dropdown).
+  - **Context & cache** — `--kv-stream` (flag: page/stream the KV cache
+    between host RAM and VRAM), `--kv-resident-mib` and
+    `--kv-resident-mib-decode` (numbers: paged-pool resident VRAM budgets),
+    `--kv-stream-mtp` (flag: page the MTP draft head's KV too),
+    `--ctx-checkpoints <N>` (number: context checkpoints per slot for
+    recurrent-layer models, default 8) and `--checkpoint-min-step <N>`
+    (number: minimum checkpoint spacing, default 4096).
+- Updated existing options:
+  - `--backend` dropdown gained **metal** (cuda, vulkan, hip, metal); help
+    refreshed (default: Metal on macOS, otherwise CUDA then Vulkan).
+  - `KV_OPTIONS` gained **f32** (the 1.9.3 `--k`/`--v` list is f16, f32, q8,
+    q5, q4, q2, turbo4, turbo3, turbo2); the `--kv` hint now names f32 as the
+    CPU default.
+  - Tooltips refreshed from the 1.9.3 help text (module doc bumped to 1.9.3).
+- Docs: `README.md` target version → 1.9.3, `AGENTS.md` CLI-surface note →
+  1.9.3; `Cargo.toml` 0.12.0 → 0.13.0; `CHANGELOG.md` 0.13.0 entry added.
+
+### Verification / notes
+
+- Static review only (no-build rule): the new rows use existing constructors
+  (`flag` / `number` / `enum_`) and the section names already in `SECTIONS`,
+  so no new sections or match arms are needed; the Run tab and argv builder
+  are spec-driven and pick the new options up automatically.
+- Telemetry parsers were **not** changed: they still target the 1.8.5-verified
+  log formats and wait for a live 1.9.3 run to re-verify (per AGENTS.md the
+  spec + parsers move together; a live serve run against a real GGUF is the
+  pending step).
+- Known limitation unchanged: bare `--mtp` / `--preserve-thinking` (optional
+  values) still cannot be expressed as bare flags — explicit values only.
 
 ## 0.12.0 — status-bar RESET button (2026-12-30)
 

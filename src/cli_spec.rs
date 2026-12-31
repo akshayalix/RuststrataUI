@@ -1,7 +1,7 @@
 //! Declarative specification of the `rust.exe` argument surface for the
 //! subcommand the GUI drives (`serve` — the serve/chat selector was removed
 //! and `serve` is the only command), transcribed from `rust.exe <cmd> --help`
-//! of rustingstrata 1.9.1.
+//! of rustingstrata 1.9.3.
 //!
 //! The spec drives both the GUI form (one widget per option) and the exact
 //! argv built at launch time, so the two can never drift apart.
@@ -101,7 +101,7 @@ fn repeatable(mut s: ArgSpec) -> ArgSpec {
     s
 }
 
-const KV_OPTIONS: &[&str] = &["f16", "q8", "q5", "q4", "q2", "turbo4", "turbo3", "turbo2"];
+const KV_OPTIONS: &[&str] = &["f16", "f32", "q8", "q5", "q4", "q2", "turbo4", "turbo3", "turbo2"];
 
 /// Options shared by `chat` and `serve` (identical in the CLI's help output).
 fn common_specs() -> Vec<ArgSpec> {
@@ -131,7 +131,7 @@ fn common_specs() -> Vec<ArgSpec> {
         flag("pin", "Hardware", "Pin CPU expert workers to physical cores and reserve the first core for the GPU driver (Linux)"),
         flag("prefill-cpu", "Hardware", "Compute some experts missing from VRAM on the CPU during prefill"),
         flag("no-fused", "Hardware", "Use the two-pass CPU expert path for decode and prefill"),
-        enum_("backend", "Hardware", "GPU backend (default: cuda if it loads, else vulkan)", &["cuda", "vulkan", "hip"]),
+        enum_("backend", "Hardware", "GPU backend (default: Metal on macOS, otherwise CUDA then Vulkan)", &["cuda", "vulkan", "hip", "metal"]),
         text("device", "Hardware", "GPU index, or several comma-separated (e.g. 0,1) to split layers in proportion to free VRAM (default: 0)"),
         text("split", "Hardware", "Per-device layer share of a split (e.g. 30,70); default: in proportion to free VRAM"),
         number("threads", "Hardware", "CPU threads for expert work (default: calibrated, else physical cores with GPU/fast-cpu, else all logical cores)"),
@@ -142,17 +142,26 @@ fn common_specs() -> Vec<ArgSpec> {
         text("rpc", "Hardware", "Run first layers on RustingStrata workers at HOST:PORT"),
         text("cpu-frac", "Hardware", "Fixed CPU share of missing prefill experts, between 0 and 1 (default: adaptive)"),
         number("host-share", "Hardware", "Let CUDA compute one expert from pinned host RAM past this many misses (default 0 = off; needs --arena)"),
+        flag("watchdog", "Hardware", "Arm the RAM watchdog and working-set governor (opt-in SSD-wear protection; hard-exits before pagefile spill can wear the SSD; default off)"),
+        number("resident-layers", "Hardware", "Dense layer streaming (GPU): keep the first N layers resident in VRAM and stream the rest from host RAM"),
+        enum_("weight-stream", "Hardware", "Dense weight streaming mode, used with --resident-layers N", &["sync", "async"]),
         // --- Context & cache ---
         number("ctx", "Context & cache", "GPU context length (KV cache size) in tokens (default: 4096)"),
         text("chunk", "Context & cache", "Prefill chunk in tokens; 0 = token by token; 'dynamic' = prompt's own buffer (default: calibrated, else 4096)"),
-        text("kv", "Context & cache", "KV cache format (GPU): f16, q8, q4, q2, turbo*, or a K-V pair like f16-q8"),
+        text("kv", "Context & cache", "KV cache format: f32 (CPU default), f16 (GPU default), or GPU quantized q8, q5, q4, q2, turbo*, or a K-V pair like f16-q8"),
         enum_("k", "Context & cache", "K cache type (overrides the K half of --kv)", KV_OPTIONS),
         enum_("v", "Context & cache", "V cache type (overrides the V half of --kv)", KV_OPTIONS),
         text("kv-host", "Context & cache", "KV cache in host RAM: 'all' for every attention layer, or N for layers from block N on"),
+        flag("kv-stream", "Context & cache", "Page and stream the KV cache between host RAM and VRAM (a context far larger than VRAM runs without OOM; also on with a nonzero --kv-resident-mib)"),
+        number("kv-resident-mib", "Context & cache", "VRAM MiB the paged KV pool keeps resident for prefill (0 = auto-size; used with --kv-stream)"),
+        number("kv-resident-mib-decode", "Context & cache", "VRAM MiB the paged KV pool keeps resident for decode (0 = auto-size; used with --kv-stream)"),
+        flag("kv-stream-mtp", "Context & cache", "Page the MTP draft head's KV into the paged pool too (used with --kv-stream; also turns it on)"),
         text("vram-margin", "Context & cache", "VRAM left free per device in MB (default: 512 for expert slots); '512,256' per device or '0:512,1:256' per index"),
         number("ram-margin", "Context & cache", "Host RAM left free for the OS, in MB (default: 512)"),
         number("max-ram", "Context & cache", "Absolute host RAM cap in MB; overrides --ram-margin, 0 uses the margin"),
         number("cache-ram", "Context & cache", "Host MB for conversation states a request replaced (GPU; default: 4096, 0 keeps none)"),
+        number("ctx-checkpoints", "Context & cache", "Context checkpoints per slot (GPU, models with recurrent layers); a request that keeps only an earlier part of a conversation resumes from there (default: 8, 0 keeps none)"),
+        number("checkpoint-min-step", "Context & cache", "Minimum spacing between context checkpoints, in tokens (default: 4096)"),
         number("short", "Context & cache", "Prompts shorter than this skip the batched prefill (default: calibrated, else 32)"),
         any_file("lookup-cache-static", "Context & cache", "Static n-gram lookup cache file"),
         any_file("lookup-cache-dynamic", "Context & cache", "Dynamic n-gram lookup cache file"),
