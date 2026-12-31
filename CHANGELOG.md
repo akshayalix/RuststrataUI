@@ -15,6 +15,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follo
   defaults"). Window size/position, accent, tray toggle and section collapse
   state are untouched. Hovering the button shows a tooltip.
 
+### Fixed
+- Build error `E0382` in `render_status_bar`: egui 0.38.1's
+  `Response::on_hover_text` consumes the response by value, so the hover text
+  call is now chained onto `ui.add(...)` before the click check instead of
+  mutating a borrowed `resp`.
+
 ## [0.11.1] - 2026-12-29
 
 ### Changed

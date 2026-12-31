@@ -319,6 +319,16 @@ window geometry and tray toggle stay untouched.
 - Visual placement (button left of the branding, 30px strip fit) unverified
   here — the user's build will confirm.
 
+- Build finding (user build, 2026-12-31): `E0382` at `src/app.rs:730` —
+  egui 0.38.1's `Response::on_hover_text` takes `self` **by value**
+  (`pub fn on_hover_text(self, …) -> Self`), not `&mut self` as older
+  versions did, so the separate `resp.on_hover_text(…)` statement moved
+  `resp` before `resp.clicked()`. Fixed by chaining the call onto
+  `ui.add(...)`: `let resp = ui.add(button).on_hover_text(…);` then
+  `resp.clicked()`. The 0.9.0 Handoff note ("takes `impl Into<WidgetText>`")
+  was accurate about the argument but silent about the receiver; the by-value
+  receiver is now recorded here. Awaiting the user's rebuild.
+
 ## 0.11.0 — remember Run-tab section collapse state (2026-12-29)
 
 User request: remember the expand/collapse state of the Run tab's collapsible

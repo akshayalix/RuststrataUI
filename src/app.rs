@@ -719,14 +719,17 @@ impl App {
                 );
                 // RESET: clean slate for all command arguments (the branding
                 // label stays rightmost; the button sits to its left).
-                let resp = ui.add(
-                    egui::Button::new(theme::meta("RESET").color(color::TEXT_2))
-                        .frame(true)
-                        .stroke(egui::Stroke::new(1.0, color::STROKE_2))
-                        .corner_radius(egui::CornerRadius::ZERO)
-                        .min_size(egui::vec2(58.0, 20.0)),
-                );
-                resp.on_hover_text("Reset all command arguments to defaults");
+                // `on_hover_text` takes `self` by value in egui 0.38, so it
+                // is chained onto the response before the click check.
+                let resp = ui
+                    .add(
+                        egui::Button::new(theme::meta("RESET").color(color::TEXT_2))
+                            .frame(true)
+                            .stroke(egui::Stroke::new(1.0, color::STROKE_2))
+                            .corner_radius(egui::CornerRadius::ZERO)
+                            .min_size(egui::vec2(58.0, 20.0)),
+                    )
+                    .on_hover_text("Reset all command arguments to defaults");
                 if resp.clicked() {
                     self.reset_arguments();
                 }
