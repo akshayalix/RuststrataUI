@@ -329,6 +329,19 @@ window geometry and tray toggle stay untouched.
   was accurate about the argument but silent about the receiver; the by-value
   receiver is now recorded here. Awaiting the user's rebuild.
 
+### Restyle pass (2026-12-31, user request)
+
+The user asked to drop the border and have the RESET label turn the **accent
+color on hover** instead. A `Button` widget's text color is fixed at
+creation, so it cannot react to hover; the button was replaced with
+**borderless allocated text** using the same allocate-and-paint pattern as
+`nav_row`: `allocate_exact_size(58×20, Sense::click)` → `resp.hovered()`
+picks `accent.base` vs `TEXT_2` → `painter::text` centered in the rect
+(JetBrains Mono Medium 11, matching the `meta` role font). The tooltip
+(`on_hover_text`, chained by value per the finding above) and the
+`reset_arguments()` click behavior are unchanged. New `fonts` import in
+`src/app.rs`. Awaiting the user's rebuild.
+
 ## 0.11.0 — remember Run-tab section collapse state (2026-12-29)
 
 User request: remember the expand/collapse state of the Run tab's collapsible

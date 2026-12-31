@@ -15,6 +15,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follo
   defaults"). Window size/position, accent, tray toggle and section collapse
   state are untouched. Hovering the button shows a tooltip.
 
+### Changed
+- **RESET button restyled: borderless, accent on hover.** The outlined
+  `Button` was replaced with allocated text (same pattern as the sidebar
+  `nav_row`): no border/fill, plain `RESET` label in the status bar that
+  turns the accent color while hovered. A `Button` widget's text color is
+  fixed at creation, so hover-reactive coloring requires painting the label
+  directly. Tooltip and click behavior unchanged.
+
 ### Fixed
 - Build error `E0382` in `render_status_bar`: egui 0.38.1's
   `Response::on_hover_text` consumes the response by value, so the hover text

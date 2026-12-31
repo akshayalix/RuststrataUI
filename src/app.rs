@@ -12,6 +12,7 @@ use eframe::egui;
 
 use crate::{
     cli_spec::{self, ArgSpec, ArgValue, Kind},
+    fonts,
     runner::{EngineEvent, EngineRun, Stream},
     settings::{Settings, WindowPosition, resolve_engine_path},
     sysstats::{self, SysSample},
@@ -717,19 +718,31 @@ impl App {
                     ))
                     .color(color::TEXT_4),
                 );
-                // RESET: clean slate for all command arguments (the branding
-                // label stays rightmost; the button sits to its left).
-                // `on_hover_text` takes `self` by value in egui 0.38, so it
-                // is chained onto the response before the click check.
-                let resp = ui
-                    .add(
-                        egui::Button::new(theme::meta("RESET").color(color::TEXT_2))
-                            .frame(true)
-                            .stroke(egui::Stroke::new(1.0, color::STROKE_2))
-                            .corner_radius(egui::CornerRadius::ZERO)
-                            .min_size(egui::vec2(58.0, 20.0)),
-                    )
-                    .on_hover_text("Reset all command arguments to defaults");
+                // RESET: clean slate for all command arguments. Drawn as
+                // allocated text (like `nav_row`) instead of a `Button`,
+                // because a Button's text color is fixed at creation and
+                // cannot react to hover; here the label turns accent-colored
+                // while hovered. The branding label stays rightmost.
+                let (rect, resp) = ui.allocate_exact_size(
+                    egui::vec2(58.0, 20.0),
+                    egui::Sense::click(),
+                );
+                let label_color = if resp.hovered() {
+                    self.accent.base
+                } else {
+                    color::TEXT_2
+                };
+                ui.painter().text(
+                    rect.center(),
+                    egui::Align2::CENTER_CENTER,
+                    "RESET",
+                    egui::FontId::new(
+                        11.0,
+                        egui::FontFamily::Name(fonts::JBM_MEDIUM.into()),
+                    ),
+                    label_color,
+                );
+                let resp = resp.on_hover_text("Reset all command arguments to defaults");
                 if resp.clicked() {
                     self.reset_arguments();
                 }
