@@ -1,7 +1,7 @@
 //! Declarative specification of the `rust.exe` argument surface for the
 //! subcommand the GUI drives (`serve` — the serve/chat selector was removed
 //! and `serve` is the only command), transcribed from `rust.exe <cmd> --help`
-//! of rustingstrata 1.9.3.
+//! of rustingstrata 1.9.8.
 //!
 //! The spec drives both the GUI form (one widget per option) and the exact
 //! argv built at launch time, so the two can never drift apart.
@@ -127,7 +127,7 @@ fn common_specs() -> Vec<ArgSpec> {
         // --- Hardware ---
         flag("gpu", "Hardware", "Run on the GPU (experts that do not fit in VRAM run on the CPU)"),
         flag("fast-cpu", "Hardware", "Accelerate CPU generation using Q8_K activations (can change logits)"),
-        flag("arena", "Hardware", "Load model weights into anonymous RAM when they fit with 6 GiB to spare; on Vulkan, NemoChonk pins experts alone in RAM"),
+        flag("arena", "Hardware", "Load model weights into anonymous RAM when they fit with 6 GiB to spare. Pin for CUDA transfers when possible. On a discrete Vulkan card, experts fit in VRAM then move to RAM the GPU copies from directly; NemoChonk on Vulkan/HIP and main-engine MoE on HIP keep as many experts as fit in RAM"),
         flag("pin", "Hardware", "Pin CPU expert workers to physical cores and reserve the first core for the GPU driver (Linux)"),
         flag("prefill-cpu", "Hardware", "Compute some experts missing from VRAM on the CPU during prefill"),
         flag("no-fused", "Hardware", "Use the two-pass CPU expert path for decode and prefill"),
@@ -212,6 +212,7 @@ fn serve_specs() -> Vec<ArgSpec> {
         text("addr", "Serving", "Listen address (default: 127.0.0.1:8080)"),
         flag("open", "Serving", "Open the chat page in the browser at startup (if the address is taken, open it and exit)"),
         text("api-key", "Serving", "Require Authorization: Bearer <key> on every request (default: $STRATA_API_KEY keeps the key out of the process list)"),
+        any_file("kv-codec", "Serving", "Experimental Qwen4 shared KV cache codec (.kvb). CUDA or Vulkan, including local layer splits. One slot, text only. Requires --model; not with --router"),
         any_file("api-keys", "Serving", "File of customer keys, one 'name key' pair a line; these keys reach only the chat APIs and model list"),
         any_file("mcp", "Serving", "MCP servers JSON file the chat page may call (default: $STRATA_MCP, else mcp.json beside the default models folder)"),
         any_file("usage-log", "Serving", "Append one JSON line per chat request to this file"),

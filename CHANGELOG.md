@@ -3,6 +3,23 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.14.0] - 2027-01-02
+
+### Changed
+- **CLI argument surface updated to rustingstrata 1.9.8.** `src/cli_spec.rs`
+  re-synced against `rust.exe serve --help` of the root engine binary
+  (rustingstrata 1.9.8; previous sync targeted 1.9.3).
+
+### Added
+- New `serve` option in the Run tab (Serving section):
+  - `--kv-codec <FILE>` - experimental Qwen4 shared KV cache codec (`.kvb`);
+    CUDA or Vulkan, including local layer splits; one slot, text only. Requires
+    `--model` and cannot be combined with `--router`.
+
+### Changed
+- `--arena` tooltip refreshed for the 1.9.8 help text (expert placement notes
+  for discrete Vulkan, NemoChonk and HIP).
+
 ## [0.13.0] - 2026-12-31
 
 ### Changed

@@ -1,10 +1,12 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2026-12-31 — **0.13.0**
-> (CLI argument spec synced to rustingstrata **1.9.3**: new `--watchdog`,
-> `--resident-layers`, `--weight-stream`, the `--kv-stream` group and
-> `--ctx-checkpoints` / `--checkpoint-min-step`; `--backend` gained `metal`,
+> commit** (see `AGENTS.md`). Last updated: 2027-01-02 — **0.14.0**
+> (CLI argument spec synced to rustingstrata **1.9.8**: new `--kv-codec` in
+> Serving, `--arena` tooltip refreshed) is committed and awaits the user's
+> build; **0.13.0** (CLI argument spec synced to rustingstrata **1.9.3**: new
+> `--watchdog`, `--resident-layers`, `--weight-stream`, the `--kv-stream` group
+> and `--ctx-checkpoints` / `--checkpoint-min-step`; `--backend` gained `metal`,
 > `--k`/`--v` gained `f32`) is **built and user-confirmed clean** (2026-12-31,
 > "build without any errors"); tag awaits explicit approval; **0.12.0**
 > (status-bar RESET button: all command arguments back to engine defaults,
@@ -250,15 +252,19 @@ spec synced to rustingstrata 1.9.1** below.
 | `3af2f7e` | feat: borderless RESET label — accent color on hover instead of a button frame (0.12.0) |
 | `ab912fb` | docs: record the clean 0.12.0 build + user confirmation |
 | `76d9890` | feat: sync CLI argument spec to rustingstrata 1.9.3 (0.13.0) |
-| *(this commit)* | docs: record the clean 0.13.0 build + user confirmation |
+| `8a7638e` | docs: record the clean 0.13.0 build + user confirmation |
+| *(this commit)* | feat: sync CLI argument spec to rustingstrata 1.9.8 (0.14.0) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.13.0** (CLI argument spec synced to rustingstrata 1.9.3)
-committed 2026-12-31 (`76d9890`), **built and user-confirmed clean
-2026-12-31** ("build without any errors"), untagged pending explicit tag
+**Version:** **0.14.0** (CLI argument spec synced to rustingstrata 1.9.8: new
+`--kv-codec` in Serving, `--arena` tooltip refreshed) committed 2027-01-02,
+awaiting the user's build + confirmation, untagged pending explicit tag
 approval.
+**0.13.0** (CLI argument spec synced to rustingstrata 1.9.3) committed
+2026-12-31 (`76d9890`), **built and user-confirmed clean 2026-12-31** ("build
+without any errors"), untagged pending explicit tag approval.
 **0.12.0** (status-bar RESET button — arguments to defaults;
 borderless label, accent on hover) committed 2026-12-30/31
 (`8a5e8a4` + fixes `7b9b7a4`, `3af2f7e`), **built and user-confirmed
@@ -306,6 +312,42 @@ screenshots). `/.tmp_img/` stays in `.gitignore` as a guard for future scratch.
 **Open:** the repo has **no committed `Cargo.lock`** (never tracked, not
 ignored); the user will add one from their build sandbox for reproducible
  dependency versions.
+
+## 0.14.0 — CLI argument spec synced to rustingstrata 1.9.8 (2027-01-02)
+
+User request: "lets sync cli flags with latest rusting strata version."
+
+### What changed
+
+- Source of truth: the root `rust.exe` reports **rustingstrata 1.9.8** (latest
+  GitHub release `v1.9.8`, published 2027-01-02); previous sync 0.13.0 targeted
+  1.9.3. `rust.exe serve --help` was re-read and the engine CLI definitions
+  were diffed between tags `v1.9.3` and `v1.9.8`. No `serve` flags were removed.
+- New option in `src/cli_spec.rs` (**Serving**):
+  - `--kv-codec <FILE>` (`any_file` field): experimental Qwen4 shared KV cache
+    codec (`.kvb`); CUDA or Vulkan, including local layer splits; one slot,
+    text only. Requires `--model` and conflicts with `--router`.
+- Updated existing option: `--arena` tooltip refreshed from the 1.9.8 help text
+  (CUDA pin note; discrete-Vulkan, NemoChonk and HIP expert-placement notes).
+- Module doc bumped to 1.9.8. Docs: `README.md` target version + spec note ->
+  1.9.8, `AGENTS.md` CLI-surface note -> 1.9.8; `Cargo.toml` 0.13.0 -> 0.14.0;
+  `CHANGELOG.md` 0.14.0 entry added.
+
+### Verification / notes
+
+- Static review only (no-build rule): `--kv-codec` uses the existing `any_file`
+  constructor inside the existing Serving section, so the spec-driven Run tab
+  and argv builder pick it up with no `app.rs` changes.
+- Other 1.9.3..1.9.8 CLI changes (`--audio` on `chat`/`generate`, updated
+  `--video` help, the new `voice` command) are outside the fixed `serve`
+  command the GUI drives and were not added.
+- `--kv-codec`'s requires/conflicts constraints are documented in its tooltip;
+  the spec has no dependency/conflict validation, so argv building still passes
+  whatever the user enters (same as existing `--host-share` / `--arena` notes).
+- Telemetry parsers were **not** changed: they still target the 1.8.5-verified
+  log formats and await live verification against a real GGUF.
+- Known limitation unchanged: bare `--mtp` / `--preserve-thinking` (optional
+  values) still cannot be expressed as bare flags — explicit values only.
 
 ## 0.13.0 — CLI argument spec synced to rustingstrata 1.9.3 (2026-12-31)
 
