@@ -1,4 +1,4 @@
-# Handoff.md
+# HANDOFF.md
 
 > Single source of truth for project state. **Update this file in every
 > commit** (see `AGENTS.md`). Last updated: 2027-01-02 — **0.15.0**
@@ -490,7 +490,7 @@ window geometry and tray toggle stay untouched.
   versions did, so the separate `resp.on_hover_text(…)` statement moved
   `resp` before `resp.clicked()`. Fixed by chaining the call onto
   `ui.add(...)`: `let resp = ui.add(button).on_hover_text(…);` then
-  `resp.clicked()`. The 0.9.0 Handoff note ("takes `impl Into<WidgetText>`")
+  `resp.clicked()`. The 0.9.0 HANDOFF note ("takes `impl Into<WidgetText>`")
   was accurate about the argument but silent about the receiver; the by-value
   receiver is now recorded here. Awaiting the user's rebuild.
 
@@ -1370,7 +1370,7 @@ exactly who resolves the role style and when.
   token system, component recipes, egui 0.38 mechanisms (verified against
   source), phased plan.
 - `ref/impulse/` — reference project on disk, gitignored, research-only.
-- `AGENTS.md` — workspace rules (commit + Handoff discipline, no-build rule).
+- `AGENTS.md` — workspace rules (commit + HANDOFF discipline, no-build rule).
 - `CHANGELOG.md`, `README.md` — docs.
 
 ## Known risks / unverified

@@ -8,9 +8,9 @@ override generic defaults when they conflict.
 1. **Commit with changes.** Every coherent change set must be committed to the
    local git repo before ending the turn — never leave work uncommitted.
    Use clear, imperative commit messages (`feat:`, `fix:`, `chore:`, `docs:`).
-2. **Update the Handoff.** Every commit that changes project state must also
-   update `Handoff.md` (current state, decisions, next steps) in the **same**
-   commit. The Handoff is the single source of truth for "where are we".
+2. **Update the HANDOFF.** Every commit that changes project state must also
+   update `HANDOFF.md` (current state, decisions, next steps) in the **same**
+   commit. The HANDOFF is the single source of truth for "where are we".
 3. **Do not build or install.** Never run `cargo build`, `cargo install`, or
    add toolchains here. The user builds in a separate sandbox. Static review
    and API verification against docs.rs is the verification method here.
@@ -50,5 +50,5 @@ override generic defaults when they conflict.
 - [ ] Code changes compile-clean by inspection (no build allowed here)
 - [ ] New/changed CLI options reflected in `cli_spec.rs`
 - [ ] `CHANGELOG.md` updated under `[Unreleased]` or the new version
-- [ ] `Handoff.md` updated
+- [ ] `HANDOFF.md` updated
 - [ ] `git status` clean after `git add -A && git commit`
