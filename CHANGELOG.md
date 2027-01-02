@@ -3,6 +3,18 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows SemVer.
 
+## [0.15.0] - 2027-01-02
+
+### Added
+- **Single-instance guard.** Launching RuststrataUI while an instance is
+  already running no longer opens a second window. The first process holds a
+  Windows named mutex (`Local\RuststrataUI.SingleInstance`) for its lifetime;
+  a second launch exits immediately before loading settings or starting the
+  GUI, and makes a best effort to restore, show and focus the existing window
+  (including a window hidden to the system tray). If the existing window cannot
+  be found, a small "already running" message box is shown. The OS releases
+  the mutex when the process exits, so crashes leave no stale lock.
+
 ## [0.14.0] - 2027-01-02
 
 ### Changed

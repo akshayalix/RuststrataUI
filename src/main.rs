@@ -3,6 +3,7 @@
 mod app;
 mod cli_spec;
 mod fonts;
+mod instance;
 mod runner;
 mod settings;
 mod sysstats;
@@ -11,7 +12,15 @@ mod theme;
 mod tray;
 mod window;
 
+const APP_TITLE: &str = concat!("RuststrataUI ", env!("CARGO_PKG_VERSION"));
+
 fn main() -> eframe::Result {
+    // Hold the guard for the whole of `main`: dropping it releases the named
+    // mutex. A second launch exits here before loading settings or starting
+    // the GUI, and tries to bring the existing window forward.
+    let Some(_instance) = instance::acquire(APP_TITLE) else {
+        return Ok(());
+    };
     // Load the settings once: the window opens at the last-used size, and the
     // same struct is moved into the app, which persists changes to it.
     let settings = settings::Settings::load();
@@ -29,7 +38,7 @@ fn main() -> eframe::Result {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size(initial_size)
             .with_min_inner_size([940.0, 620.0])
-            .with_title(format!("RuststrataUI {}", env!("CARGO_PKG_VERSION"))),
+            .with_title(APP_TITLE),
         // Window geometry is ours to manage (settings.json `window_size` +
         // `window_position`); keep eframe's own window persistence out of the
         // picture so the two can never fight over the geometry.

@@ -1,10 +1,13 @@
 # Handoff.md
 
 > Single source of truth for project state. **Update this file in every
-> commit** (see `AGENTS.md`). Last updated: 2027-01-02 — **0.14.0**
-> (CLI argument spec synced to rustingstrata **1.9.8**: new `--kv-codec` in
-> Serving, `--arena` tooltip refreshed) is committed and awaits the user's
-> build; **0.13.0** (CLI argument spec synced to rustingstrata **1.9.3**: new
+> commit** (see `AGENTS.md`). Last updated: 2027-01-02 — **0.15.0**
+> (single-instance guard: Windows named mutex acquired before settings/GUI
+> startup; a second launch exits and restores/focuses the existing window)
+> is committed and awaits the user's build; **0.14.0** (CLI argument spec
+> synced to rustingstrata **1.9.8**: new `--kv-codec` in Serving, `--arena`
+> tooltip refreshed) awaits the user's build; **0.13.0** (CLI argument spec
+> synced to rustingstrata **1.9.3**: new
 > `--watchdog`, `--resident-layers`, `--weight-stream`, the `--kv-stream` group
 > and `--ctx-checkpoints` / `--checkpoint-min-step`; `--backend` gained `metal`,
 > `--k`/`--v` gained `f32`) is **built and user-confirmed clean** (2026-12-31,
@@ -253,13 +256,18 @@ spec synced to rustingstrata 1.9.1** below.
 | `ab912fb` | docs: record the clean 0.12.0 build + user confirmation |
 | `76d9890` | feat: sync CLI argument spec to rustingstrata 1.9.3 (0.13.0) |
 | `8a7638e` | docs: record the clean 0.13.0 build + user confirmation |
-| *(this commit)* | feat: sync CLI argument spec to rustingstrata 1.9.8 (0.14.0) |
+| `aae9f9e` | feat: sync CLI argument spec to rustingstrata 1.9.8 (0.14.0) |
+| *(this commit)* | feat: single-instance guard via Windows named mutex (0.15.0) |
 
 (Hashes are listed once known; the newest row is always this commit, whose hash
 cannot contain itself — see `git log --oneline -4`.)
 
-**Version:** **0.14.0** (CLI argument spec synced to rustingstrata 1.9.8: new
-`--kv-codec` in Serving, `--arena` tooltip refreshed) committed 2027-01-02,
+**Version:** **0.15.0** (single-instance guard via Windows named mutex; second
+launch exits and tries to restore/focus the existing window) committed
+2027-01-02, awaiting the user's build + confirmation, untagged pending explicit
+tag approval.
+**0.14.0** (CLI argument spec synced to rustingstrata 1.9.8: new `--kv-codec`
+in Serving, `--arena` tooltip refreshed) committed 2027-01-02 (`aae9f9e`),
 awaiting the user's build + confirmation, untagged pending explicit tag
 approval.
 **0.13.0** (CLI argument spec synced to rustingstrata 1.9.3) committed
@@ -312,6 +320,50 @@ screenshots). `/.tmp_img/` stays in `.gitignore` as a guard for future scratch.
 **Open:** the repo has **no committed `Cargo.lock`** (never tracked, not
 ignored); the user will add one from their build sandbox for reproducible
  dependency versions.
+
+## 0.15.0 — single-instance guard (2027-01-02)
+
+User request: "Also right now it does not have a single instance check so,
+basically we can launch multiple instances. Lets add that"
+
+### What changed
+
+- New `src/instance.rs`: `acquire(window_title) -> Option<InstanceGuard>`.
+  - Windows implementation uses direct Win32 FFI (no new Cargo dependency):
+    `CreateMutexW` creates the session-local named mutex
+    `Local\RuststrataUI.SingleInstance`; `GetLastError() ==
+    ERROR_ALREADY_EXISTS` detects a running instance.
+  - The first instance keeps the mutex handle in an `InstanceGuard` for the
+    lifetime of `main`; `Drop` closes it. The OS also releases it on crash, so
+    there is no stale lock file.
+  - A second launch closes its duplicate handle, calls `activate_existing` —
+    `FindWindowW` on the current `RuststrataUI <version>` title, then
+    `ShowWindow(SW_RESTORE)` if minimized or `ShowWindow(SW_SHOW)` otherwise
+    (also restores a window hidden to the tray), followed by
+    `SetForegroundWindow` — and exits via `Ok(())`. If no window is found, it
+    shows a `MessageBoxW` "RuststrataUI is already running." notice.
+  - Non-Windows builds get a no-op guard (project targets Windows x86_64).
+- `src/main.rs`: added `mod instance`, hoisted
+  `const APP_TITLE: &str = concat!("RuststrataUI ", env!("CARGO_PKG_VERSION"))`
+  (used for both `.with_title(APP_TITLE)` and the instance check), and calls
+  `instance::acquire(APP_TITLE)` first in `main` — before `Settings::load()`
+  and before `eframe::run_native`.
+- Docs: `Cargo.toml` 0.14.0 -> 0.15.0; `CHANGELOG.md` 0.15.0 entry added;
+  `README.md` gained a Single instance feature bullet.
+
+### Verification / notes
+
+- Static review only (no-build rule): no dependencies or Cargo.toml
+  dependency changes. Win32 declarations match kernel32/user32 signatures,
+  wrapped in `unsafe extern "system"` blocks for edition 2024, with `unsafe`
+  blocks around every call.
+- Runtime check for the user's sandbox build: launch the app twice and confirm
+  the second process exits while the first window is restored/focused; also
+  test launching while the first window is minimized and while hidden by
+  close-to-tray.
+- Existing-window lookup uses the exact `RuststrataUI <version>` title: if a
+  different-version build owns the mutex, the duplicate is still blocked but
+  the window is not found and the fallback message box appears.
 
 ## 0.14.0 — CLI argument spec synced to rustingstrata 1.9.8 (2027-01-02)
 

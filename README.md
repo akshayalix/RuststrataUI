@@ -18,6 +18,9 @@ built with [egui/eframe](https://github.com/emilk/egui).
     native **Browse** buttons (GGUF filter)
   - options grouped in collapsible sections; live **command preview** of the
     exact argv that will be launched
+- **Single instance** — a second launch exits immediately and brings the
+  running window to the front (restoring it from minimized or the system tray),
+  or shows an "already running" notice if no window is found
 - **Log tab** — in-app log of the engine's stdout/stderr (ANSI stripped,
   color-coded, autoscroll toggle, line count and Clear button)
 - **Dashboard tab** — tokens/s cards with a sparkline, CPU %, system RAM,
